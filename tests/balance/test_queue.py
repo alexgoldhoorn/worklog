@@ -233,3 +233,41 @@ def test_retry_makes_a_failed_row_claimable_again(conn):
     calls = []
     sync.drain(conn, {}, {"gcal_create": lambda p, e: calls.append(1)})
     assert calls == [1]
+
+
+def test_mirror_edit_moves_and_renames_the_row_keeping_status_and_note(tmp_path):
+    from balance import queue_handlers as qh
+    env = {"WORK_CALENDAR_DB": _mirror_db(tmp_path)}
+    c = sqlite3.connect(env["WORK_CALENDAR_DB"])
+    c.execute("UPDATE events SET note='bring slides'"); c.commit()
+    qh.mirror_edit({"orig_date": "2026-11-06", "orig_start": "14:00", "orig_title": "Go/no-go prep",
+                    "date": "2026-11-07", "start": "10:00", "end": "10:30", "title": "Go/no-go"}, env)
+    assert c.execute("SELECT date,start,end,title,status,note,source FROM events").fetchall() == [
+        ("2026-11-07", "10:00", "10:30", "Go/no-go", "confirmed", "bring slides", "outlook.pdf")]
+    with pytest.raises(LookupError):
+        qh.mirror_edit({"orig_date": "2026-11-06", "orig_start": "14:00", "orig_title": "Go/no-go prep",
+                        "date": "2026-11-07", "start": "11:00", "end": "11:30", "title": "x"}, env)
+    with pytest.raises(ValueError):
+        qh.mirror_edit({"orig_date": "2026-11-07", "orig_start": "10:00", "orig_title": "Go/no-go",
+                        "date": "2026-11-07", "start": "10:00", "end": "10:30", "title": "call bob@corp.com"}, env)
+
+
+def test_mirror_edit_refuses_to_land_on_another_row(tmp_path):
+    from balance import queue_handlers as qh
+    env = {"WORK_CALENDAR_DB": _mirror_db(tmp_path)}
+    qh.mirror_add({"date": "2026-11-06", "start": "16:00", "end": "16:30", "title": "Stand-up"}, env)
+    with pytest.raises(ValueError):
+        qh.mirror_edit({"orig_date": "2026-11-06", "orig_start": "16:00", "orig_title": "Stand-up",
+                        "date": "2026-11-06", "start": "14:00", "end": "14:45", "title": "Go/no-go prep"}, env)
+
+
+def test_gcal_update_renames_only_with_a_summary(monkeypatch):
+    from balance import queue_handlers as qh, sync
+    calls = []
+    monkeypatch.setattr(sync, "_gapi", lambda method, path, params=None, body=None: calls.append(body) or {"items": [{"id": "ev9"}]})
+    monkeypatch.setattr(sync, "resolve_calendar", lambda name: ("fam@cal", False))
+    base = {"calendar": "Family", "uid": "known@google.com", "date": "2026-11-06", "start": "15:00", "end": "15:45", "title": "Dentist"}
+    qh.gcal_update(base, {})
+    assert "summary" not in calls[-1]
+    qh.gcal_update({**base, "summary": "Dentist (check-up)"}, {})
+    assert calls[-1]["summary"] == "Dentist (check-up)"

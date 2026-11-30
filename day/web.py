@@ -130,6 +130,19 @@ def _slot_fields(body: dict) -> tuple[str, str, str]:
     return d, start, end
 
 
+@router.get("/week/owners")
+def get_owners(request: Request, start: str | None = None, days: int = 7, c: Ctx = Depends(worklog_ctx)):
+    """Whose each Family-calendar event is over `days` days from `start` (the Week page's labels)."""
+    if not 1 <= days <= 31:
+        raise ApiError("days must be 1–31")
+    lo = optional_date(start, c.today)
+    conn = _bconn(request)
+    try:
+        return model.owners(conn, _state_dir(request), rules.load(), [(lo + timedelta(days=i)).isoformat() for i in range(days)])
+    finally:
+        conn.close()
+
+
 @router.post("/slots")
 def post_slots(request: Request, body: dict = Body(...), c: Ctx = Depends(worklog_ctx)):
     item = _item(body)
@@ -196,11 +209,49 @@ def post_move(request: Request, body: dict = Body(...)):
             h = rules.household(rules.load())
             out["queued"].append(bdb.enqueue(conn, "gcal_update", {"calendar": ref.get("calendar") or h["calendars"]["personal"], "uid": ref["uid"],
                                                                    "orig_date": ref.get("date") or d, "orig_start": ref.get("start") or "",
-                                                                   "date": d, "start": start, "end": end, "tz": h["timezone"]},
+                                                                   "date": d, "start": start, "end": end, "tz": h["timezone"],
+                                                                   "title": ref.get("title") or ""},
                                              f"Move {ref.get('title') or 'event'} to {d} {start}", flag_dir=flag))
         if "mirror_busy" in writes:
             out["paste"] = _paste_line(d, start, end, "Busy")
         return out
+    finally:
+        conn.close()
+
+
+@router.post("/edit")
+def post_edit(request: Request, body: dict = Body(...)):
+    """Edit one event in place: date, start, end and title. `kind` work changes the work-calendar
+    mirror only (Outlook stays as it is); `kind` personal patches the Google event found by `uid`.
+    `orig` is the event as the page showed it: {date, start, title}."""
+    kind = body.get("kind")
+    if kind not in ("work", "personal"):
+        raise ApiError("kind must be work or personal")
+    orig = obj(body.get("orig"), "orig")
+    od, ostart, otitle = _event_fields(orig)
+    d, start, title = _event_fields(body)
+    end = body.get("end", "")
+    if not is_hhmm(end) or end <= start:
+        raise ApiError("end must be HH:MM after start")
+    conn = _bconn(request)
+    flag = _flag_dir(request)
+    try:
+        if kind == "work":
+            if _EMAIL.search(title):
+                raise ApiError("email addresses are never stored in the work calendar")
+            payload = {"orig_date": od, "orig_start": ostart, "orig_title": otitle,
+                       "date": d, "start": start, "end": end, "title": title}
+            return {"queued": bdb.enqueue(conn, "mirror_edit", payload, f"Work calendar: {otitle} → {d} {start} {title}", flag_dir=flag)}
+        uid = text(body.get("uid"), "uid")
+        if not uid:
+            raise ApiError("uid required to edit a calendar event")
+        h = rules.household(rules.load())
+        payload = {"calendar": text(body.get("calendar"), "calendar") or h["calendars"]["personal"], "uid": uid,
+                   "orig_date": od, "orig_start": ostart, "orig_title": otitle,
+                   "date": d, "start": start, "end": end, "tz": h["timezone"], "title": title}
+        if title != otitle:
+            payload["summary"] = title
+        return {"queued": bdb.enqueue(conn, "gcal_update", payload, f"Edit {otitle} → {d} {start} {title}", flag_dir=flag)}
     finally:
         conn.close()
 

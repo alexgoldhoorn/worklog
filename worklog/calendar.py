@@ -55,14 +55,15 @@ def proposals(cal_db_path, date, blocks, queue_db_path=None):
 def _queued(queue_db_path, date):
     """(adds, annotations) for one day from the balance store's write queue that the host has not
     applied to the work calendar yet: the Day page's "work" adds and pasted rows (mirror_add,
-    mirror_bulk_add) and its cancel/un-cancel (mirror_annotate). Read-only, best effort."""
+    mirror_bulk_add), its cancel/un-cancel (mirror_annotate) and a move/rename (mirror_edit: a `drop`
+    note for the old slot plus an add for the new one). Read-only, best effort."""
     if not queue_db_path or not os.path.isfile(queue_db_path):
         return [], []
     try:
         conn = sqlite3.connect(f"file:{queue_db_path}?mode=ro", uri=True)
         try:
             rows = conn.execute("SELECT kind, payload FROM queue WHERE status = 'pending' AND kind IN"
-                                " ('mirror_add', 'mirror_bulk_add', 'mirror_annotate') ORDER BY id").fetchall()
+                                " ('mirror_add', 'mirror_bulk_add', 'mirror_annotate', 'mirror_edit') ORDER BY id").fetchall()
         finally:
             conn.close()
     except (sqlite3.Error, OSError):
@@ -76,6 +77,12 @@ def _queued(queue_db_path, date):
         if kind == "mirror_annotate":
             if p.get("date") == date:
                 notes.append(p)
+            continue
+        if kind == "mirror_edit":
+            if p.get("orig_date") == date:
+                notes.append({"drop": True, "start": p.get("orig_start"), "title": p.get("orig_title")})
+            if p.get("date") == date and p.get("start") and (p.get("title") or "").strip():
+                adds.append((p["start"], p.get("end"), p["title"].strip(), None))
             continue
         for ev in (p.get("events") or []) if kind == "mirror_bulk_add" else [p]:
             if ev.get("date") == date and ev.get("start") and (ev.get("title") or "").strip():
@@ -106,6 +113,9 @@ def meetings(cal_db_path, date, blocks, queue_db_path=None):
         return _unavailable(str(e))
     events = {(s, t): [s, e, t, st, False] for s, e, t, st in rows}
     adds, notes = _queued(queue_db_path, date)
+    for n in notes:                       # an edit's old slot goes first, so the same edit's new slot is not dropped
+        if n.get("drop"):
+            events.pop((n.get("start"), (n.get("title") or "").strip()), None)
     for s, e, t, st in adds:
         if (s, t) in events:   # the host upserts on (date, start, title)
             events[(s, t)][1:4] = [e, t, st or events[(s, t)][3]]   # a known row keeps its status

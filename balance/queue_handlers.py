@@ -149,6 +149,8 @@ def gcal_update(payload: dict, env: dict) -> None:
     tz = payload.get("tz") or DEFAULT_TZ
     body = {"start": {"dateTime": f"{payload['date']}T{payload['start']}:00", "timeZone": tz},
             "end": {"dateTime": f"{payload['date']}T{payload['end']}:00", "timeZone": tz}}
+    if (payload.get("summary") or "").strip():                     # an Edit renames it; a Move leaves the title alone
+        body["summary"] = payload["summary"].strip()
     sync._gapi("PATCH", f"/calendars/{cal}/events/{urllib.parse.quote(target_id, safe='')}", body=body)
 
 
@@ -219,6 +221,36 @@ def mirror_annotate(payload: dict, env: dict) -> None:
         conn.close()
 
 
+def mirror_edit(payload: dict, env: dict) -> None:
+    """Move and/or rename one mirror row, found by its old (orig_date, orig_start, orig_title).
+    Status, note and source stay. Missing row → LookupError; another row already at the new
+    (date, start, title) → ValueError; an email address in the title → ValueError."""
+    title = (payload.get("title") or "").strip()
+    if not title:
+        raise ValueError("title required")
+    if _EMAIL.search(title):
+        raise ValueError("email addresses are never stored in the work calendar")
+    path = env.get("WORK_CALENDAR_DB") or WORK_CALENDAR_DB
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"{path} missing")
+    conn = sqlite3.connect(path)
+    try:
+        row = conn.execute("SELECT id FROM events WHERE date=? AND start=? AND title=?",
+                           (payload["orig_date"], payload["orig_start"], (payload.get("orig_title") or "").strip())).fetchone()
+        if not row:
+            raise LookupError(f"no meeting {payload['orig_date']} {payload['orig_start']} {payload.get('orig_title')!r} in the mirror")
+        clash = conn.execute("SELECT id FROM events WHERE date=? AND start=? AND title=? AND id<>?",
+                             (payload["date"], payload["start"], title, row[0])).fetchone()
+        if clash:
+            raise ValueError(f"the mirror already has {title!r} on {payload['date']} {payload['start']}")
+        conn.execute("UPDATE events SET date=?, start=?, end=?, title=?, updated_at=? WHERE id=?",
+                     (payload["date"], payload["start"], payload.get("end"), title,
+                      datetime.now().isoformat(timespec="seconds"), row[0]))
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def mirror_bulk_add(payload: dict, env: dict) -> None:
     """A pasted batch into the mirror: checked first (any email anywhere → nothing written), then
     one UPSERT per row through mirror_add. The imports table is never touched: a pasted week does
@@ -243,5 +275,6 @@ HANDLERS = {
     "gcal_update": gcal_update,
     "mirror_add": mirror_add,
     "mirror_annotate": mirror_annotate,
+    "mirror_edit": mirror_edit,
     "mirror_bulk_add": mirror_bulk_add,
 }

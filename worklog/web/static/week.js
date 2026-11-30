@@ -14,12 +14,16 @@
   const api = (path, opts = {}) => wl.call(opts.method || "GET", path, opts.body);
   const nextLoad = wl.sequence();
 
+  let owners = new Map();   // "date start title" -> whose ("us" for the family, null while unclassified)
   async function load() {
     const current = nextLoad();
     try {
       const fresh = await api("/api/balance/week" + (start ? "?start=" + start : ""));
+      // whose each Family event is (the Day page's rules); the week still renders without it
+      const own = await api(`/api/day/week/owners?start=${fresh.start}&days=7`).catch(() => null);
       if (!current()) return;   // an older answer arriving after a newer request is dropped
       data = fresh;
+      owners = new Map(((own && own.events) || []).map((o) => [`${o.date} ${o.start} ${o.title}`, o.who]));
       $("#notices").replaceChildren();
       render();
     } catch (e) { if (current()) notice("Could not load: " + e.message, "error"); }
@@ -91,10 +95,17 @@
       // two sub-columns so a long personal event (school) never covers the work meetings;
       // appended in start order so the phone list (static flow) reads top to bottom
       const items = [];
-      for (const e of data.work.filter((e) => e.date === d)) items.push([e.start, ev("work sub-l", e.start, e.end, e.title, "")]);
+      for (const e of data.work.filter((e) => e.date === d)) {
+        const box = ev("work sub-l", e.start, e.end, e.title, "");
+        box.appendChild(editLink({ kind: "work", date: d, start: e.start, end: e.end, title: e.title }));
+        items.push([e.start, box]);
+      }
       for (const e of data.personal.filter((e) => e.date === d && !e.all_day)) {
-        const box = ev("personal sub-r", e.start, e.end, e.title, e.calendar);
+        const key = `${d} ${e.start} ${e.title}`;
+        const sub = owners.has(key) ? `${e.calendar} · ${owners.get(key) || "whose?"}` : e.calendar;
+        const box = ev("personal sub-r", e.start, e.end, e.title, sub);
         if (e.uid) { const mv = document.createElement("a"); mv.className = "mv"; mv.textContent = "move"; mv.href = `/move?kind=personal&date=${d}&uid=${encodeURIComponent(e.uid)}`; box.appendChild(mv); }
+        if (e.uid) box.appendChild(editLink({ kind: "personal", date: d, start: e.start, end: e.end, title: e.title, uid: e.uid, calendar: e.calendar }));
         items.push([e.start, box]);
       }
       for (const b of data.blocks.filter((b) => b.date === d && b.state !== "rejected")) items.push([b.start, block(b)]);
@@ -104,6 +115,19 @@
       grid.appendChild(col);
     }
     $("#week").replaceChildren(grid);
+  }
+
+  // "edit" on a meeting or calendar event: the shared dialog (eventedit.js); the week shows it after the next sync
+  function editLink(item) {
+    const x = document.createElement("button"); x.type = "button"; x.className = "mv"; x.textContent = "edit";
+    x.setAttribute("aria-label", `Edit ${item.start} ${item.title}`);
+    x.onclick = async () => {
+      const done = await wl.editEvent(item);
+      if (!done) return;
+      await load();
+      notice(item.kind === "work" ? "Saved. The week shows it within 2 minutes." : "Saved. Google Calendar and this week catch up on the next sync.", "ok");
+    };
+    return x;
   }
 
   function ev(cls, s, e, title, sub) {
@@ -119,7 +143,7 @@
     const max = (H1 - H0) * PX;
     const top = Math.min(max - 18, Math.max(0, (hm(s) - H0) * PX));
     const bottom = Math.min(max, Math.max(top + 18, (hm(e || s) - H0) * PX - 2));
-    el.style.top = top + "px"; el.style.height = (bottom - top) + "px";
+    el.style.top = top + "px"; el.style.height = (bottom - top) + "px"; el.style.setProperty("--h", el.style.height);
   }
 
   function block(b) {

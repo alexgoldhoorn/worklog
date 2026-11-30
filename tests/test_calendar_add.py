@@ -95,3 +95,17 @@ def test_meeting_queued_from_the_day_page_shows_at_once(tmp_path):
         {"start": "12:00", "end": "12:30", "title": "lunch talk", "logged": False, "dismissed": False, "pending": True}]
     assert _add(c, "12:00", "12:30", "lunch talk").status_code == 200
     assert [m["logged"] for m in _day(c)["meetings"]] == [False, True]
+
+
+def test_meeting_edited_from_the_day_page_moves_at_once(tmp_path):
+    from balance import db as bdb
+    c_ = cal(tmp_path, [(DAY, "09:00", "09:30", "standup", "confirmed")])
+    bpath = str(tmp_path / "b.db")
+    conn = bdb.connect(bpath)
+    bdb.enqueue(conn, "mirror_edit", {"orig_date": DAY, "orig_start": "09:00", "orig_title": "standup",
+                                      "date": DAY, "start": "10:00", "end": "10:15", "title": "stand-up"}, "edit")
+    conn.close()
+    app = create_app(Settings(db_path=str(tmp_path / "t.db"), calendar_db_path=c_, holidays_path=None, balance_db_path=bpath))
+    app.state.clock = lambda: datetime(2026, 10, 20, 13, 0)
+    assert _day(TestClient(app))["meetings"] == [
+        {"start": "10:00", "end": "10:15", "title": "stand-up", "logged": False, "dismissed": False, "pending": True}]

@@ -345,3 +345,40 @@ def test_wrong_types_never_500(dayclient, path):
     for body in _mutations(_GOOD[path]):
         r = dayclient.post(path, json=body)
         assert r.status_code < 500, (path, body, r.status_code, r.text[:200])
+
+
+def test_edit_work_meeting_queues_mirror_edit_and_shows_at_once(weekclient):
+    day = weekclient.get("/api/day?date=2026-11-03").json()
+    m = next(e for e in day["timeline"] if e["layer"] == "work")
+    body = {"kind": "work", "orig": {"date": "2026-11-03", "start": m["start"], "title": m["title"]},
+            "date": "2026-11-03", "start": "21:00", "end": "21:30", "title": m["title"] + " (moved)"}
+    out = weekclient.post("/api/day/edit", json=body).json()
+    assert out["queued"]["kind"] == "mirror_edit" and out["queued"]["payload"]["orig_start"] == m["start"]
+    work = [(e["start"], e["title"], e.get("pending")) for e in weekclient.get("/api/day?date=2026-11-03").json()["timeline"] if e["layer"] == "work"]
+    assert ("21:00", m["title"] + " (moved)", True) in work
+    assert not any(s == m["start"] and t == m["title"] for s, t, _ in work)
+    assert weekclient.post("/api/day/edit", json={**body, "end": "20:00"}).status_code == 400
+    assert weekclient.post("/api/day/edit", json={**body, "title": "call bob@corp.com"}).status_code == 400
+    assert weekclient.post("/api/day/edit", json={**body, "kind": "mars"}).status_code == 400
+
+
+def test_edit_personal_event_queues_gcal_update_with_a_rename(weekclient):
+    body = {"kind": "personal", "uid": "din@google.com", "calendar": "Personal",
+            "orig": {"date": "2026-11-03", "start": "20:00", "title": "Dinner"},
+            "date": "2026-11-03", "start": "20:30", "end": "21:30", "title": "Dinner out"}
+    q = weekclient.post("/api/day/edit", json=body).json()["queued"]
+    assert q["kind"] == "gcal_update" and q["payload"]["summary"] == "Dinner out" and q["payload"]["orig_start"] == "20:00"
+    q = weekclient.post("/api/day/edit", json={**body, "title": "Dinner"}).json()["queued"]
+    assert "summary" not in q["payload"]
+    assert weekclient.post("/api/day/edit", json={**body, "uid": ""}).status_code == 400
+
+
+def test_owners_name_whose_each_family_event_is_for_the_week(weekclient):
+    weekclient.post("/api/day/classify", json={"date": "2026-11-03", "start": "10:00", "title": "Haircut", "cls": "partner"})
+    out = weekclient.get("/api/day/week/owners?start=2026-11-02&days=7").json()
+    got = {(e["date"], e["title"]): (e["classification"], e["who"]) for e in out["events"]}
+    hh = out["household"]
+    assert got[("2026-11-03", "Haircut")] == ("partner", hh["partner"])
+    assert got[("2026-11-04", "Kim swimming")] == ("child", hh["child"])
+    assert ("2026-11-03", "Dinner out") not in got            # Personal calendar: nobody to name
+    assert weekclient.get("/api/day/week/owners?start=2026-11-02&days=99").status_code == 400

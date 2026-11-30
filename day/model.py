@@ -94,6 +94,35 @@ def family_view(ctx, dates: list[str]) -> dict:
     return out
 
 
+def owners(conn, state_dir: str, rules: dict, dates: list[str]) -> dict:
+    """Whose each timed Family-calendar event on `dates` is, for the Week page: the Day page's rules
+    (the newest tap, the overlay, an "always" rule, the household patterns) without loading whole days.
+    {"household": {...}, "events": [{date, start, title, classification, who}]}; `who` is the person's
+    name ("us" for the whole family, None while unclassified)."""
+    import os
+    from balance import db as bdb, inputs
+    hh = _rules.household(rules)
+    queue = bdb.queue_recent(conn, days=7)
+    ann = inputs.read_json(os.path.join(state_dir, "annotations.json"), {})
+    ann = sources._with_pending({"one_off": ann.get("one_off", []), "recurring": ann.get("recurring", []),
+                                 "taken": ann.get("taken", "")}, queue)
+    fam_rules = bdb.family_rules(conn)
+    names = {"mine": hh["me"], "family": "us", "partner": hh["partner"], "child": hh["child"]}
+    want = set(dates)
+    classes: dict = {}
+    out = []
+    for e in inputs.personal_events(state_dir):
+        if e.get("date") not in want or e.get("all_day") or not e.get("start") or e.get("calendar") != hh["calendars"]["family"]:
+            continue
+        if e["date"] not in classes:
+            classes[e["date"]] = bdb.get_event_classes(conn, e["date"])
+        cls = classify_family(e["title"], e["calendar"], ann, rules.get("family_patterns", {}), hh,
+                              stored=classes[e["date"]].get((e["start"], e["title"])), rules_db=fam_rules,
+                              date=e["date"], start=e["start"])
+        out.append({"date": e["date"], "start": e["start"], "title": e["title"], "classification": cls, "who": names.get(cls)})
+    return {"household": {k: hh[k] for k in ("me", "partner", "child")}, "events": out}
+
+
 def _timeline(ctx, src) -> list[dict]:
     out = []
     hh = _rules.household(ctx.rules)
@@ -137,6 +166,18 @@ def _timeline(ctx, src) -> list[dict]:
                         e["note"] = p["note"]
                     e["pending"] = True
             continue
+        if q["kind"] == "mirror_edit":
+            if live(q, "work"):
+                if p.get("orig_date") == today:            # the old slot goes at once, the new one shows as pending
+                    out[:] = [e for e in out if not (e["layer"] == "work" and e["start"] == p.get("orig_start")
+                                                     and e["title"] == p.get("orig_title"))]
+                if p.get("date") == today and p.get("start"):
+                    out.append({"start": p["start"], "end": p.get("end") or p["start"], "title": p.get("title") or "(no title)",
+                                "layer": "work", "source": "dashboard", "cancelled": False, "note": "", "pending": True})
+            continue
+        if q["kind"] == "gcal_update" and live(q, "personal") and p.get("orig_date") == today and p.get("uid"):
+            out[:] = [e for e in out if not (e["layer"] == "personal" and not e.get("pending") and e.get("uid") == p["uid"]
+                                             and (not p.get("orig_start") or e["start"] == p["orig_start"]))]
         layer = PENDING_LAYERS.get(q["kind"])
         if not layer or p.get("date") != today or not p.get("start"):
             continue

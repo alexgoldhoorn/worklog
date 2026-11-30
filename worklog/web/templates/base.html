@@ -59,6 +59,7 @@
 {% if page == "workcal" %}<script src="/static/workcal.js?v={{ static_v }}"></script>{% endif %}
 {% if page == "move" %}<script src="/static/move.js?v={{ static_v }}"></script>{% endif %}
 {% if page in ("find", "day") %}<script src="/static/find.js?v={{ static_v }}"></script>{% endif %}
+{% if page in ("week", "day") %}<script src="/static/eventedit.js?v={{ static_v }}"></script>{% endif %}
 {% if page == "week" %}<script src="/static/week.js?v={{ static_v }}"></script>{% endif %}
 {% if page == "day" %}<script src="/static/day.js?v={{ static_v }}"></script>{% endif %}
 </body>

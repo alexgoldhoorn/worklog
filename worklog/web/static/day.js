@@ -153,11 +153,18 @@
         } else {
           box.style.top = (s - H0) * PX + "px";
           box.style.height = Math.max(22, (e - s) * PX - 2) + "px";
+          box.style.setProperty("--h", box.style.height);   // hover/focus grows a short box to show its buttons (style.css)
         }
         box.title = `${ev.start}–${ev.end} ${ev.title}` + (ev.source ? ` · ${ev.source}` : "") + (ev.creator_name ? ` · created by ${ev.creator_name}` : "");
         let label = phone ? `${ev.start}–${ev.end} ${ev.title}` : `${ev.start} ${ev.title}`;
         if (ev.layer === "duty") label += ev.owner ? ` · ${ev.owner}` : " · who does it?";
         if (ev.layer === "personal" && ev.classification === "unclassified") label += " · whose is it?";
+        if (ev.layer === "personal" && ev.lane === "family" && ev.classification !== "unclassified" && !ev.pending) {
+          // the Family lane holds everyone's events: name whose this one is (a partner tap used to read as plain "Family")
+          const hh = d.household || {};
+          const who = { mine: hh.me || "me", family: "us", partner: hh.partner || "partner", child: hh.child || "child" }[ev.classification];
+          if (who) label += ` · ${who}`;
+        }
         if (ev.layer === "personal" && ev.creator_name && ev.lane !== "personal") label += ` · by ${ev.creator_name}`;
         if (ev.layer === "work" && ev.source && ev.source !== "pdf" && !/\.pdf$/i.test(ev.source)) label += ` · added by ${ev.source}`;
         if (ev.layer === "protected") label += ` · ${ev.state}`;
@@ -190,6 +197,14 @@
         if (ev.layer === "personal" && ev.uid && !ev.pending) {
           const mv = el("a", "tiny btn", "Move"); mv.href = `/move?kind=personal&date=${d.date}&uid=${encodeURIComponent(ev.uid)}`;
           box.appendChild(mv);
+        }
+        if (((ev.layer === "personal" && ev.uid) || ev.layer === "work") && !ev.pending) {
+          const ed = el("button", "tiny", "Edit"); ed.type = "button"; ed.setAttribute("aria-label", `Edit "${ev.title}"`);
+          ed.onclick = async () => {
+            const done = await wl.editEvent({ kind: ev.layer, date: d.date, start: ev.start, end: ev.end, title: ev.title, uid: ev.uid, calendar: ev.source });
+            if (done) await act(async () => {});
+          };
+          box.appendChild(ed);
         }
         if (ev.layer === "work" && !ev.cancelled && ((d.work && d.work.proposals) || []).some((p) => p.start === ev.start && (p.title || "") === (ev.title || ""))
             && (d.is_today ? ev.start <= d.now : d.date < localIso())) {

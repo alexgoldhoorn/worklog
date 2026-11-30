@@ -68,6 +68,8 @@ time anything reads the timer. Such blocks are flagged `auto_closed` and listed 
 |---|---|
 | `GET /api/day?date=` | The Day page model: merged timeline, duties, blocks, gate. |
 | `POST /api/day/slots`, `/move`, `/find` | The slot engine: where something fits, and what moving it changes. |
+| `GET /api/day/week/owners?start=&days=7` | Whose each timed Family-calendar event is (`classification`, `who`: a household name, `us`, or null while unclassified), by the Day page's rules. The Week page labels events with it. |
+| `POST /api/day/edit` | Edit one event in place: `kind` (`work` or `personal`), `orig` (`date`, `start`, `title` as shown), new `date`, `start`, `end`, `title`; `personal` also needs `uid` (and `calendar`). `work` queues `mirror_edit`, which changes the work-calendar mirror only, never Outlook. `personal` queues `gcal_update`, which renames the Google event only when the title changed. The Day page shows the edit as pending right away. |
 | `POST /api/day/prep`, `/owner`, `/classify` | Prep notes, duty owners, Family-event classes. Some of these also queue a write for the sync job. |
 | `GET /api/day/classify/rules`, `DELETE /api/day/classify/rules/{id}` | Title patterns that classify Family events. |
 | `POST /api/day/workcal/parse`, `/workcal/add`, `/workcal/annotate`, `/calendar-pdf` | Work-calendar catch-up and PDF upload. |
