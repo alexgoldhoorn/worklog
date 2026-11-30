@@ -61,7 +61,7 @@ Pane {
             visible: banner.tappable
             text: "›"
             font.pixelSize: Api.fs(18)
-            opacity: 0.5
+            color: Api.muted
         }
         AppButton {
             visible: banner.isLogin

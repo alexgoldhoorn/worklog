@@ -42,8 +42,7 @@ AbstractButton {
         }
         Text {
             text: btn.subtext
-            color: btn.inkNow
-            opacity: 0.75
+            color: btn.inkNow   // full strength: on a filled button a dimmed line falls under 4.5:1
             font.pixelSize: Api.fs(11)
             width: parent.width
             horizontalAlignment: Text.AlignHCenter

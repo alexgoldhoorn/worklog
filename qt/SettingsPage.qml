@@ -315,8 +315,7 @@ ScrollView {
                 Label {
                     width: Math.max(160, serverRow.width - 8)
                     text: page.connected === null ? qsTr("Connecting…") : page.serverMessage
-                    color: page.connected === false ? Api.errorColor : page.Material.foreground
-                    opacity: page.connected ? 0.7 : 1
+                    color: page.connected === false ? Api.errorColor : page.connected ? Api.muted : Api.fg
                     wrapMode: Text.Wrap
                 }
                 AppButton {
@@ -527,7 +526,7 @@ ScrollView {
             Label {
                 text: page.hoursMessage
                 visible: text !== ""
-                opacity: 0.7
+                color: Api.muted
             }
         }
 
@@ -570,7 +569,7 @@ ScrollView {
                        page.settings && page.settings.rate_h !== null ? qsTr("= %1 per hour").arg(page.settings.rate_h) : ""]
                       .filter(x => x).join(" · ")
                 visible: text !== ""
-                opacity: 0.7
+                color: Api.muted
             }
         }
 
@@ -625,7 +624,7 @@ ScrollView {
                 Layout.fillWidth: true
                 Label {
                     text: page.defaultsMessage
-                    opacity: 0.7
+                    color: Api.muted
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
@@ -672,7 +671,7 @@ ScrollView {
             Label {
                 text: page.currencyMessage
                 visible: text !== ""
-                opacity: 0.7
+                color: Api.muted
             }
         }
 

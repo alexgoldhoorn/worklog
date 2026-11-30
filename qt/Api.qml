@@ -71,30 +71,38 @@ QtObject {
     }
     readonly property string baseUrl: serverUrl.trim().replace(/\/+$/, "")
 
-    // the web app's palette (worklog/web/static/style.css), light and dark
+    // the web app's palette (worklog/web/static/style.css), light and dark. Text pairs keep 4.5:1:
+    // muted and faint on bg, card and every tinted fill; work/break/accent on their own tints; error on bg.
     readonly property bool dark: Application.styleHints.colorScheme === Qt.Dark
     readonly property color bg: dark ? "#0f1216" : "#f3f4f6"
     readonly property color card: dark ? "#181c23" : "#ffffff"
     readonly property color line: dark ? "#2a313c" : "#e1e4e9"
     readonly property color line2: dark ? "#222831" : "#eef0f3"
     readonly property color fg: dark ? "#e7eaef" : "#15181d"
-    readonly property color muted: dark ? "#98a2b3" : "#6b7380"
-    readonly property color faint: dark ? "#8591a2" : "#5f6978"
-    readonly property color accent: dark ? "#5b9dff" : "#2563eb"
+    readonly property color muted: dark ? "#98a2b3" : "#5d6574"
+    readonly property color faint: dark ? "#909bac" : "#5f6978"
+    readonly property color accent: dark ? "#5b9dff" : "#1f5fea"
     readonly property color accentBg: dark ? "#16284a" : "#e8effd"
     readonly property color accentFg: dark ? "#0b1220" : "#ffffff"
-    readonly property color workColor: dark ? "#4ade80" : "#15803d"
+    readonly property color workColor: dark ? "#4ade80" : "#147c3b"
     readonly property color workBg: dark ? "#11301c" : "#e3f6e9"
     readonly property color workFg: dark ? "#06200f" : "#ffffff"
-    readonly property color breakColor: dark ? "#fbbf24" : "#b45309"
+    readonly property color breakColor: dark ? "#fbbf24" : "#ae5009"
     readonly property color breakBg: dark ? "#3a2c0c" : "#fdf0d5"
     readonly property color breakFg: dark ? "#2a1d00" : "#ffffff"
     readonly property color idleColor: dark ? "#aeb7c4" : "#4b5563"
     readonly property color idleBg: dark ? "#262c36" : "#e9ebef"
-    readonly property color errorColor: dark ? "#f87171" : "#dc2626"
-    readonly property color warnColor: dark ? "#fbbf24" : "#b45309"
+    readonly property color errorColor: dark ? "#f87171" : "#d62323"
+    readonly property color warnColor: dark ? "#fbbf24" : "#ae5009"
     readonly property color warnBg: dark ? "#3a2c0c" : "#fdf0d5"
     readonly property color infoColor: accent
+    // the Snackbar: a dark slab in both themes (lighter than the page in the dark one), its text, its
+    // action (Undo) and the fill under the action while it is hovered or pressed
+    readonly property color snackBg: dark ? "#2f3743" : "#23272e"
+    readonly property color snackFg: dark ? "#e7eaef" : "#f3f4f6"
+    readonly property color snackAction: dark ? "#86efac" : "#86efac"
+    readonly property color snackHover: dark ? "#3a4350" : "#30353e"
+    readonly property color snackDown: dark ? "#444e5c" : "#3a4049"
 
     // colour for a signed hours figure: green when ahead, muted around zero
     function signColor(h) { return h > 0.005 ? workColor : h < -0.005 ? errorColor : muted }
@@ -570,7 +578,7 @@ QtObject {
     // chart series colours (style.css --s1…--s7, --s-other)
     readonly property var series: dark ? ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9"]
                                        : ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6"]
-    readonly property color seriesOther: dark ? "#5f6b7a" : "#9aa3b0"   // not `faint`, which follows the web's contrast fix
+    readonly property color seriesOther: dark ? "#5f6b7a" : "#8993a3"   // not `faint`, which follows the web's contrast fix
 
     // free text going into a StyledText label
     function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }

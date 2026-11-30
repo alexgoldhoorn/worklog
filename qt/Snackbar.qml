@@ -27,7 +27,9 @@ Popup {
     padding: 12
     leftPadding: 16
     closePolicy: Popup.NoAutoClose
-    Material.theme: Material.Dark
+    // its own surface and ink (Api.snack*), not a forced dark Material theme
+    Material.background: Api.snackBg
+    Material.foreground: Api.snackFg
     Material.elevation: 6
     Material.roundedScale: Material.SmallScale
 
@@ -37,6 +39,7 @@ Popup {
         spacing: 8
         Label {
             id: text
+            color: Api.snackFg
             wrapMode: Text.Wrap
             Layout.fillWidth: true
         }
@@ -44,7 +47,9 @@ Popup {
             visible: bar.undoFn !== null
             text: bar.actionText
             flat: true
-            flatInk: Material.color(Material.Green, Material.Shade300)
+            flatInk: Api.snackAction
+            flatHover: Api.snackHover
+            flatDown: Api.snackDown
             onClicked: {
                 const fn = bar.undoFn   // a local, so qmllint doesn't read it as a method call
                 bar.close()

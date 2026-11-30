@@ -7,7 +7,7 @@ Label {
     font.pixelSize: Api.fs(12)
     font.capitalization: Font.AllUppercase
     font.letterSpacing: 0.8
-    opacity: 0.6
+    color: Api.muted
     // in a layout: as wide as its text, and onto a second line when the card is narrower than that
     wrapMode: Text.WordWrap
     Layout.fillWidth: true

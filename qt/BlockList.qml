@@ -125,7 +125,7 @@ ColumnLayout {
         Label {
             text: qsTr("Press Start or the + button")
             font.pixelSize: Api.fs(12)
-            opacity: 0.6
+            color: Api.muted
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
         }
@@ -227,7 +227,6 @@ ColumnLayout {
             RowLayout {   // a meeting from the work calendar, not logged yet: grey
                 visible: row.ghost
                 spacing: 12
-                opacity: row.meeting.dismissed ? 0.5 : 0.75
                 Layout.fillWidth: true
                 Layout.leftMargin: 8
                 Layout.rightMargin: 4
@@ -432,7 +431,7 @@ ColumnLayout {
                             visible: text !== ""
                             text: [row.modelData.project, row.modelData.client].filter(x => !!x).join(" · ")
                                   + (row.modelData.auto_closed ? qsTr("  (auto-closed)") : "")
-                            opacity: 0.6
+                            color: Api.muted
                             font.pixelSize: Api.fs(12)
                             elide: Text.ElideRight
                             Layout.fillWidth: true
@@ -447,7 +446,7 @@ ColumnLayout {
                         visible: !root.tight
                         text: "›"
                         font.pixelSize: Api.fs(18)
-                        opacity: 0.4
+                        color: Api.faint
                     }
                 }
             }

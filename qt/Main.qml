@@ -16,6 +16,7 @@ ApplicationWindow {
     Material.theme: Api.dark ? Material.Dark : Material.Light
     Material.accent: Api.accent
     Material.background: Api.bg
+    Material.foreground: Api.fg
     color: Api.bg
     // The controls' own text (Material: 14 px) follows the system's text size too. Only when that is not
     // the default: an explicit window font would also flatten the sizes Material gives fields and menus.
