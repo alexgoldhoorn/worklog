@@ -67,12 +67,20 @@ ScrollView {
     function evKey(ev) { return ev.start + "|" + ev.title }
 
     // the line an event shows (day.js: label)
-    function eventLabel(ev) {
+    function eventLabel(ev, household) {
         let label = ev.start + "–" + ev.end + " " + ev.title
         if (ev.layer === "duty")
             label += ev.owner ? " · " + ev.owner : " · " + qsTr("who does it?")
         if (ev.layer === "personal" && ev.classification === "unclassified")
             label += " · " + qsTr("whose is it?")
+        if (ev.layer === "personal" && ev.lane === "family" && ev.classification !== "unclassified" && !ev.pending) {
+            // the Family lane holds everyone's events: name whose this one is
+            const hh = household || (day && day.household) || {}
+            const who = { mine: hh.me || qsTr("me"), family: qsTr("us"), partner: hh.partner || qsTr("partner"),
+                          child: hh.child || qsTr("child") }[ev.classification]
+            if (who)
+                label += " · " + who
+        }
         if (ev.layer === "personal" && ev.creator_name && ev.lane !== "personal")
             label += " · " + qsTr("by %1").arg(ev.creator_name)
         if (ev.layer === "work" && ev.source && ev.source !== "pdf" && !/\.pdf$/i.test(ev.source))
@@ -317,6 +325,16 @@ ScrollView {
     MoveDialog {
         id: moveDialog
         onMoved: date => page.show(date)
+    }
+    // Edit on a work meeting or a calendar event with a uid (day.js: Edit, the shared eventedit.js dialog)
+    function canEdit(ev) { return ((ev.layer === "personal" && !!ev.uid) || ev.layer === "work") && !ev.pending }
+    function openEdit(ev) {
+        editDialog.openFor({ kind: ev.layer, date: day.date, start: ev.start, end: ev.end, title: ev.title, uid: ev.uid || "", calendar: ev.source || "" })
+    }
+    property alias editDialogItem: editDialog   // tests
+    EventEditDialog {
+        id: editDialog
+        onSaved: page.reload()
     }
 
     // The Outlook calendar PDF goes into the planner's inbox (POST /api/day/calendar-pdf, 12 MB at most);
@@ -821,6 +839,12 @@ ScrollView {
                                         text: qsTr("Move")
                                         Accessible.name: qsTr("Move %1").arg(evRow.ev.title)
                                         onClicked: page.openMove("personal", 0, evRow.ev.uid)
+                                    }
+                                    Tiny {
+                                        visible: page.canEdit(evRow.ev)
+                                        text: qsTr("Edit")
+                                        Accessible.name: qsTr("Edit \"%1\"").arg(evRow.ev.title)
+                                        onClicked: page.openEdit(evRow.ev)
                                     }
                                     Tiny {
                                         visible: evRow.ev.layer === "protected" && evRow.ev.state === "approved" && !!evRow.ev.id

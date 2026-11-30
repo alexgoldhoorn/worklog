@@ -12,6 +12,7 @@ ScrollView {
     signal addToCalendar()   // a meeting or appointment, not a protected block: Main opens Add or find a date
     property string start: ""        // Monday of the shown week; "" = this week
     property var weekData: null       // the /api/balance/week answer
+    property var owners: ({})         // "date start title" -> whose each Family event is ("us", a name, null while unclassified)
     property string error: ""
     property string info: ""
     property string outlook: ""
@@ -48,6 +49,12 @@ ScrollView {
     function dayLabel(iso) { return Api.parseDate(iso).toLocaleDateString(Api.locale, "ddd d MMM") }
     function fmt(v, unit) { return v === null || v === undefined ? "–" : v + (unit || "") }
     function range(s, e) { return e ? s + "–" + e : s }
+    // a personal event's second line: its calendar, and whose it is when it is a Family event (week.js)
+    function ownerSub(d, e) {
+        const key = d + " " + e.start + " " + e.title
+        const cal = e.calendar || ""
+        return Object.prototype.hasOwnProperty.call(owners, key) ? cal + " · " + (owners[key] || qsTr("whose?")) : cal
+    }
 
     // one entry per day, its items sorted by start time
     readonly property var agenda: {
@@ -57,12 +64,14 @@ ScrollView {
         return w.days.map(d => {
             const items = []
             for (const e of w.work.filter(x => x.date === d))
-                items.push({ start: e.start, time: range(e.start, e.end), text: e.title, sub: qsTr("work"), tone: Api.workColor, block: null })
+                items.push({ start: e.start, time: range(e.start, e.end), text: e.title, sub: qsTr("work"), tone: Api.workColor, block: null,
+                             edit: { kind: "work", date: d, start: e.start, end: e.end || "", title: e.title } })
             for (const e of w.personal.filter(x => x.date === d && !x.all_day))
-                items.push({ start: e.start, time: range(e.start, e.end), text: e.title, sub: e.calendar || "", tone: Api.muted, block: null })
+                items.push({ start: e.start, time: range(e.start, e.end), text: e.title, sub: page.ownerSub(d, e), tone: Api.muted, block: null,
+                             edit: e.uid ? { kind: "personal", date: d, start: e.start, end: e.end || "", title: e.title, uid: e.uid, calendar: e.calendar || "" } : null })
             for (const b of w.blocks.filter(x => x.date === d && x.state !== "rejected"))
                 items.push({ start: b.start, time: range(b.start, b.end), text: b.title, sub: page.kindName(b.kind) + " · " + page.stateName(b.state),
-                             tone: b.state === "proposed" ? Api.warnColor : b.kind === "stop" ? Api.errorColor : Api.accent, block: b })
+                             tone: b.state === "proposed" ? Api.warnColor : b.kind === "stop" ? Api.errorColor : Api.accent, block: b, edit: null })
             items.sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : 0)
             return { date: d, label: page.dayLabel(d), isToday: d === w.today,
                      allDay: w.personal.filter(x => x.date === d && x.all_day).map(x => x.title), items: items }
@@ -156,10 +165,23 @@ ScrollView {
                             return
                         page.weekData = d
                         page.error = ""
+                        page.loadOwners(d.start, id)
                     }, function (e) {
                         if (id === page?.requestId)
                             page.error = e
                     })
+    }
+
+    // whose each Family event is (the Day page's rules); the week shows without it
+    function loadOwners(from, id) {
+        Api.request("GET", "/api/day/week/owners?" + Api.query({ start: from, days: 7 }), undefined, function (r) {
+            if (id !== page?.requestId)
+                return
+            const m = {}
+            for (const o of (r && r.events) || [])
+                m[o.date + " " + o.start + " " + o.title] = o.who
+            page.owners = m
+        }, function () {})
     }
 
     function shift(days) { start = Api.addDays(weekData ? weekData.start : Api.today(), days) }
@@ -185,6 +207,16 @@ ScrollView {
     }
 
     Snackbar { id: snack }
+    // "edit" on a meeting or calendar event: the shared dialog (eventedit.js); the week shows it after the next sync
+    EventEditDialog {
+        id: editDialog
+        onSaved: {
+            page.reload()
+            page.info = editDialog.ev && editDialog.ev.kind === "work" ? qsTr("Saved. The week shows it within 2 minutes.")
+                                                                       : qsTr("Saved. Google Calendar and this week catch up on the next sync.")
+        }
+    }
+    property alias editDialogItem: editDialog   // tests
     property alias snackbar: snack   // tests
 
     function propose() {
@@ -402,6 +434,15 @@ ScrollView {
                                 font.pixelSize: 11
                                 Layout.fillWidth: true
                             }
+                        }
+                        AppButton {
+                            visible: !!row.modelData.edit
+                            text: qsTr("edit")
+                            flat: true
+                            font.pixelSize: 13
+                            Accessible.name: qsTr("Edit %1 %2").arg(row.modelData.start).arg(row.modelData.text)
+                            Accessible.role: Accessible.Button
+                            onClicked: editDialog.openFor(row.modelData.edit)
                         }
                         AppIconButton {
                             visible: !!row.modelData.block && row.modelData.block.state === "proposed"

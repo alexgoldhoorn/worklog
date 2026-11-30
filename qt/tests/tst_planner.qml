@@ -15,6 +15,7 @@ TestCase {
 
     Component { id: plannerPage; PlannerPage {} }
     Component { id: moveDialog; MoveDialog {} }
+    Component { id: editDialog; EventEditDialog {} }
     Component { id: settingsPage; SettingsPage {} }
     Component { id: mainWindow; Main {} }
     Component { id: uploaderC; FileUploader {} }
@@ -47,6 +48,63 @@ TestCase {
         ],
         work: { status: { state: "stopped", chips: { types: ["dev", "meeting", "a", "b", "c", "d", "e"] } } }
     })
+
+    // ---- Edit an event (eventedit.js) ------------------------------------------------------------
+
+    function test_edit_checks_and_body() {
+        const d = createTemporaryObject(editDialog, tc)
+        compare(d.check("", "2026-03-02", "09:00", "10:00"), "Title required")
+        compare(d.check("A", "", "09:00", "10:00"), "Date required")
+        compare(d.check("A", "2026-03-02", "9", "10:00"), "Times must be HH:MM")
+        compare(d.check("A", "2026-03-02", "10:00", "10:00"), "End must be after start")
+        compare(d.check("A", "2026-03-02", "09:00", "10:00"), "")
+        const work = { kind: "work", date: "2026-03-02", start: "09:00", end: "10:00", title: "Standup" }
+        compare(d.editBody(work, "2026-03-02", "09:00", "10:00", "Standup"), null)   // nothing changed
+        compare(JSON.stringify(d.editBody(work, "2026-03-03", "09:30", "10:00", "Standup")),
+                JSON.stringify({ kind: "work", orig: { date: "2026-03-02", start: "09:00", title: "Standup" },
+                                 date: "2026-03-03", start: "09:30", end: "10:00", title: "Standup" }))
+        const pers = { kind: "personal", date: "2026-03-02", start: "12:00", end: "12:20", title: "Dentist", uid: "u1", calendar: "Family" }
+        const b = d.editBody(pers, "2026-03-02", "12:00", "12:30", "Dentist")
+        compare(b.uid, "u1")
+        compare(b.calendar, "Family")
+    }
+
+    function test_edit_links_and_family_owner_label() {
+        const p = createTemporaryObject(plannerPage, tc, { width: tc.width, height: tc.height })
+        verify(p.canEdit({ layer: "work", start: "09:00", title: "Standup" }))
+        verify(p.canEdit({ layer: "personal", uid: "u1", start: "12:00", title: "Dentist" }))
+        verify(!p.canEdit({ layer: "personal", start: "12:00", title: "No uid" }))
+        verify(!p.canEdit({ layer: "work", pending: true, start: "09:00", title: "Standup" }))
+        verify(!p.canEdit({ layer: "protected", id: 11, start: "07:00", title: "Run" }))
+        const hh = { me: "Ann", partner: "Bo", child: "Cy" }
+        const fam = { layer: "personal", lane: "family", start: "17:00", end: "18:00", title: "Swim" }
+        compare(p.eventLabel(Object.assign({ classification: "partner" }, fam), hh), "17:00–18:00 Swim · Bo")
+        compare(p.eventLabel(Object.assign({ classification: "family" }, fam), hh), "17:00–18:00 Swim · us")
+        compare(p.eventLabel(Object.assign({ classification: "unclassified" }, fam), hh), "17:00–18:00 Swim · whose is it?")
+        compare(p.eventLabel(Object.assign({}, fam, { classification: "mine", lane: "personal" }), hh), "17:00–18:00 Swim")
+    }
+
+    function test_edit_a_work_meeting_queues_it() {
+        const p = createTemporaryObject(plannerPage, tc, { width: tc.width, height: tc.height })
+        tryVerify(() => p.day !== null, 5000)
+        const d = p.editDialogItem
+        d.openFor({ kind: "work", date: p.day.date, start: "09:00", end: "10:00", title: "Standup" })
+        tryVerify(() => d.opened, 2000)
+        let answer = null
+        d.saved.connect(r => answer = r)
+        d.date = p.day.date
+        d.save()   // nothing changed: closes without a request
+        tryVerify(() => !d.opened, 2000)
+        compare(answer, null)
+        d.openFor({ kind: "work", date: p.day.date, start: "09:00", end: "10:00", title: "Standup" })
+        tryVerify(() => d.opened, 2000)
+        d.date = Api.addDays(p.day.date, 1)
+        d.save()
+        tryVerify(() => answer !== null || d.problem !== "", 5000)
+        compare(d.problem, "")
+        verify(answer.queued)
+        tryVerify(() => !d.opened, 2000)
+    }
 
     // ---- Move ---------------------------------------------------------------------------------------
 
