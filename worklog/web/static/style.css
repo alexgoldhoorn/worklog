@@ -445,13 +445,20 @@ body.flash { animation: pomo-flash 1s ease-in-out; }
 .lg.approved::before { background: var(--green); }
 .lg.stop::before { background: var(--red); height: 2px; border-radius: 0; }
 /* week grid */
-.week { padding: 0; overflow-x: auto; }
-.wgrid { display: grid; grid-template-columns: 44px repeat(7, minmax(120px, 1fr)); min-width: 900px; }
+/* clip, not auto: a scroll container would pin the sticky day header 48 px down inside the card */
+.week { padding: 0; overflow: clip; }
+.wgrid { display: grid; grid-template-columns: 44px repeat(7, minmax(0, 1fr)); }
 .wgrid .hd { padding: 8px 6px; border-bottom: 1px solid var(--line); font-size: .85rem; font-weight: 600; position: sticky; top: 48px; background: var(--card); z-index: 2; }
 .wgrid .hd.today { color: var(--accent); }
 .wgrid .hd small { display: block; font-weight: 400; color: var(--muted); }
 .wgrid .allday { display: block; font-weight: 400; font-size: .75rem; color: var(--pers); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wgrid .col .dayhd, .wgrid .col .nothing { display: none; }   /* phone only */
+/* overlapping events share the column in lanes (week.js sets --lane / --lanes) */
+.wgrid .ev { left: calc(var(--lane, 0) * 100% / var(--lanes, 1) + 2px); right: auto; width: calc(var(--span, 1) * 100% / var(--lanes, 1) - 4px); }
+.wgrid .ev.short { white-space: nowrap; text-overflow: ellipsis; }
+.wgrid .ev.short > .t { display: none; }   /* the grid position shows the time; the title gets the one line */
+.wgrid .ev.short:hover, .wgrid .ev.short:focus-within { white-space: normal; }
+.wgrid .ev.short:hover > .t, .wgrid .ev.short:focus-within > .t { display: inline; }
 .wgrid .hours { position: relative; border-right: 1px solid var(--line2); }
 .wgrid .hours div { position: absolute; left: 0; right: 4px; text-align: right; font-size: .7rem; color: var(--faint); transform: translateY(-50%); }
 .wgrid .col { position: relative; overflow: hidden; border-right: 1px solid var(--line2); background-image: linear-gradient(var(--line2) 1px, transparent 1px); }
@@ -511,12 +518,15 @@ body.flash { animation: pomo-flash 1s ease-in-out; }
   .wgrid .col .dayhd.today { color: var(--accent); }
   .wgrid .col .nothing { display: block; color: var(--faint); font-size: .8rem; padding: 2px 0 4px; }
   .ev { position: static; margin: 4px 0; height: auto !important; }   /* place() sets a duration height; a list row needs none */
+  .wgrid .ev { width: auto; }
+  .wgrid .ev.short { white-space: normal; }
+  .wgrid .ev.short > .t { display: inline; }
   .stopline, .nowline { display: none; }
 }
 
 /* ===== day page ===== */
 /* the Day page is wider, its header is not: the tabs stay where they are on every page */
-body[data-page="day"] main { max-width: 1240px; }
+body[data-page="day"] main, body[data-page="week"] main { max-width: 1240px; }
 .day-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px; }
 .day-title { font-size: 1.4rem; font-weight: 700; }
 .capacity { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); margin-bottom: 12px; font-size: .9rem; border: 1px solid var(--line); }
@@ -622,10 +632,6 @@ body[data-page="day"] main { max-width: 1240px; }
 .tl-pill.work { color: var(--meet); } .tl-pill.personal { color: var(--pers); } .tl-pill.family { color: var(--fam); } .tl-pill.child { color: var(--child); } .tl-pill.blocks { color: var(--amber); }
 .tl-now { display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 600; color: var(--accent); margin: 2px 0; }
 .tl-now::after { content: ""; flex: 1; border-top: 2px solid var(--accent); }
-/* week grid: work on the left half, personal on the right, blocks full width on top */
-.grid .ev.sub-l { right: 51%; }
-.grid .ev.sub-r { left: 51%; }
-.grid .ev.run, .grid .ev.stop, .grid .ev.family, .grid .ev.other { z-index: 2; opacity: .93; }
 /* gate card */
 .gate h4 { margin: 10px 0 4px; font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .gate .numtable { border-collapse: collapse; font-size: .85rem; }
@@ -686,7 +692,6 @@ button.help:hover, button.help:focus-visible { color: var(--fg); border-color: v
 .chip.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .find-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .find-grid[hidden] { display: none; }
-.grid .ev .mv { font-size: .65rem; margin-left: 4px; color: inherit; text-decoration: underline; }
 /* the Week page's "edit" reads like its "move" link */
 .ev a.mv, button.mv { margin-left: 6px; }
 button.mv { background: none; border: 0; border-radius: 0; padding: 0; min-height: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }

@@ -81,7 +81,8 @@
     grid.innerHTML = '<div class="hd corner"></div>' + data.days.map((d) => `<div class="hd ${d === todayIso ? "today" : ""}">${dayHead(d)}</div>`).join("");
     const hours = document.createElement("div");
     hours.className = "hours"; hours.style.height = (H1 - H0) * PX + "px";
-    for (let h = H0; h <= H1; h++) { const s = document.createElement("div"); s.style.top = (h - H0) * PX + "px"; s.textContent = `${String(h).padStart(2, "0")}:00`; hours.appendChild(s); }
+    // no label on the top edge, where the day header would cut it
+    for (let h = H0 + 1; h <= H1; h++) { const s = document.createElement("div"); s.style.top = (h - H0) * PX + "px"; s.textContent = `${String(h).padStart(2, "0")}:00`; hours.appendChild(s); }
     grid.appendChild(hours);
     for (const d of data.days) {
       const col = document.createElement("div");
@@ -92,29 +93,59 @@
       const isWeekday = new Date(d + "T00:00").getDay() % 6 !== 0;
       if (isWeekday) { const l = document.createElement("div"); l.className = "stopline"; l.style.top = (hm(hardStop) - H0) * PX + "px"; l.title = "hard stop " + hardStop; col.appendChild(l); }
       if (d === todayIso) { const l = document.createElement("div"); l.className = "nowline"; l.style.top = (nowD.getHours() + nowD.getMinutes() / 60 - H0) * PX + "px"; col.appendChild(l); }
-      // two sub-columns so a long personal event (school) never covers the work meetings;
+      // overlapping events share the column side by side (lanes), so none hides another;
       // appended in start order so the phone list (static flow) reads top to bottom
       const items = [];
       for (const e of data.work.filter((e) => e.date === d)) {
-        const box = ev("work sub-l", e.start, e.end, e.title, "");
+        const box = ev("work", e.start, e.end, e.title, "");
         box.appendChild(editLink({ kind: "work", date: d, start: e.start, end: e.end, title: e.title }));
-        items.push([e.start, box]);
+        items.push([e.start, e.end, box]);
       }
       for (const e of data.personal.filter((e) => e.date === d && !e.all_day)) {
         const key = `${d} ${e.start} ${e.title}`;
         const sub = owners.has(key) ? `${e.calendar} · ${owners.get(key) || "whose?"}` : e.calendar;
-        const box = ev("personal sub-r", e.start, e.end, e.title, sub);
+        const box = ev("personal", e.start, e.end, e.title, sub);
         if (e.uid) { const mv = document.createElement("a"); mv.className = "mv"; mv.textContent = "move"; mv.href = `/move?kind=personal&date=${d}&uid=${encodeURIComponent(e.uid)}`; box.appendChild(mv); }
         if (e.uid) box.appendChild(editLink({ kind: "personal", date: d, start: e.start, end: e.end, title: e.title, uid: e.uid, calendar: e.calendar }));
-        items.push([e.start, box]);
+        items.push([e.start, e.end, box]);
       }
-      for (const b of data.blocks.filter((b) => b.date === d && b.state !== "rejected")) items.push([b.start, block(b)]);
-      items.sort((a, b) => hm(a[0]) - hm(b[0]));
-      for (const [, node] of items) col.appendChild(node);
+      for (const b of data.blocks.filter((b) => b.date === d && b.state !== "rejected")) items.push([b.start, b.end, block(b)]);
+      items.sort((a, b) => hm(a[0]) - hm(b[0]) || hm(b[1] || b[0]) - hm(a[1] || a[0]));
+      lanes(items);
+      for (const [, , node] of items) col.appendChild(node);
       if (!items.length) { const n = document.createElement("div"); n.className = "nothing"; n.textContent = "nothing on the calendars"; col.appendChild(n); }
       grid.appendChild(col);
     }
     $("#week").replaceChildren(grid);
+  }
+
+  // Overlapping events side by side: each cluster of events that overlap (directly or through
+  // another) splits the column into as many lanes as it needs; each event takes the first free lane.
+  // items are [start, end, node] sorted by start; the lane goes to CSS as --lane / --lanes.
+  function lanes(items) {
+    const endOf = (it) => Math.max(hm(it[1] || it[0]), hm(it[0]) + 20 / PX);   // a short item is drawn at least ~20 px tall
+    let cluster = [], laneEnds = [], clusterEnd = -1;
+    // an event also widens into the lanes to its right that are free for its whole time (--span)
+    const flush = () => {
+      const n = laneEnds.length;
+      for (const [it, lane] of cluster) {
+        const s = hm(it[0]), e = endOf(it);
+        let span = 1;
+        while (lane + span < n && !cluster.some(([o, l]) => l === lane + span && hm(o[0]) < e && endOf(o) > s)) span++;
+        it[2].style.setProperty("--lane", lane); it[2].style.setProperty("--lanes", n); it[2].style.setProperty("--span", span);
+      }
+      cluster = []; laneEnds = [];
+    };
+    for (const it of items) {
+      const s = hm(it[0]);
+      if (s >= clusterEnd) flush();
+      let lane = laneEnds.findIndex((e) => e <= s);
+      if (lane < 0) { lane = laneEnds.length; laneEnds.push(0); }
+      laneEnds[lane] = endOf(it);
+      clusterEnd = Math.max(clusterEnd, endOf(it));
+      cluster.push([it, lane]);
+    }
+    flush();
   }
 
   // "edit" on a meeting or calendar event: the shared dialog (eventedit.js); the week shows it after the next sync
@@ -144,6 +175,8 @@
     const top = Math.min(max - 18, Math.max(0, (hm(s) - H0) * PX));
     const bottom = Math.min(max, Math.max(top + 18, (hm(e || s) - H0) * PX - 2));
     el.style.top = top + "px"; el.style.height = (bottom - top) + "px"; el.style.setProperty("--h", el.style.height);
+    // room for one line only: CSS hides the times so the title gets it
+    el.classList.toggle("short", bottom - top < 32);
   }
 
   function block(b) {
