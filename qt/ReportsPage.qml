@@ -458,7 +458,7 @@ ScrollView {
                                           ? page.typeRanked.slice(6).reduce((a, o) => a + page.typeTotals[o], 0)
                                           : page.typeTotals[legend.modelData])
                                 color: Api.muted
-                                font.pixelSize: 12
+                                font.pixelSize: Api.fs(12)
                             }
                         }
                     }

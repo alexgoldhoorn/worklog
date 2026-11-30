@@ -218,10 +218,24 @@ ScrollView {
         }, e => setMessage(qsTr("Error: %1").arg(e)))
     }
 
-    Component.onCompleted: { reload(); loadLists() }
+    // Main builds this page on its first visit, so nothing is fetched at start-up. A server change while
+    // the page is hidden is fetched when it shows again.
+    property bool stale: false
+    function refresh() {
+        page.stale = false
+        page.reload()
+        page.loadLists()
+    }
+    Component.onCompleted: refresh()
+    onVisibleChanged: if (visible && stale) refresh()
     Connections {
         target: Api
-        function onServerChanged() { page.reload(); page.loadLists() }
+        function onServerChanged() {
+            if (page.visible)
+                page.refresh()
+            else
+                page.stale = true
+        }
     }
 
     property bool confirmingUnlock: false
@@ -315,8 +329,7 @@ ScrollView {
                 Label {
                     width: Math.max(160, serverRow.width - 8)
                     text: page.connected === null ? qsTr("Connecting…") : page.serverMessage
-                    color: page.connected === false ? Api.errorColor : page.Material.foreground
-                    opacity: page.connected ? 0.7 : 1
+                    color: page.connected === false ? Api.errorColor : page.connected ? Api.muted : Api.fg
                     wrapMode: Text.Wrap
                 }
                 AppButton {
@@ -527,7 +540,7 @@ ScrollView {
             Label {
                 text: page.hoursMessage
                 visible: text !== ""
-                opacity: 0.7
+                color: Api.muted
             }
         }
 
@@ -570,7 +583,7 @@ ScrollView {
                        page.settings && page.settings.rate_h !== null ? qsTr("= %1 per hour").arg(page.settings.rate_h) : ""]
                       .filter(x => x).join(" · ")
                 visible: text !== ""
-                opacity: 0.7
+                color: Api.muted
             }
         }
 
@@ -625,7 +638,7 @@ ScrollView {
                 Layout.fillWidth: true
                 Label {
                     text: page.defaultsMessage
-                    opacity: 0.7
+                    color: Api.muted
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
@@ -672,7 +685,7 @@ ScrollView {
             Label {
                 text: page.currencyMessage
                 visible: text !== ""
-                opacity: 0.7
+                color: Api.muted
             }
         }
 

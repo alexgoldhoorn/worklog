@@ -16,7 +16,16 @@ ApplicationWindow {
     Material.theme: Api.dark ? Material.Dark : Material.Light
     Material.accent: Api.accent
     Material.background: Api.bg
+    Material.foreground: Api.fg
     color: Api.bg
+    // The controls' own text (Material: 14 px) follows the system's text size too. Only when that is not
+    // the default: an explicit window font would also flatten the sizes Material gives fields and menus.
+    Binding {
+        target: window
+        property: "font.pixelSize"
+        value: Api.fs(14)
+        when: Api.textScale !== 1
+    }
 
     // Windows: closing the window hides it to the tray (when the tray exists and the setting is on)
     readonly property var trayCtl: trayLoader.item
@@ -206,7 +215,7 @@ ApplicationWindow {
             Label {
                 visible: window.current !== window.navTimer
                 text: window.titles[window.current] || ""
-                font.pixelSize: 16
+                font.pixelSize: Api.fs(16)
                 font.weight: Font.DemiBold
                 color: Api.fg
                 elide: Text.ElideRight
@@ -392,6 +401,24 @@ ApplicationWindow {
         }
     }
 
+    // The Find screen in its add ("I know when") or find mode; it is built here when this is its first use.
+    function openFind(mode) {
+        findSlot.active = true
+        if (findSlot.item)
+            (findSlot.item as FindPage).mode = mode
+        window.current = window.navFind
+    }
+
+    // a screen of the StackLayout that is not built until it is first shown (start-up builds four screens
+    // less, and none of their first requests go out); once built it stays, with what was typed in it
+    component LazyPage: Loader {
+        id: lazy
+        active: false
+        readonly property bool isCurrent: StackLayout.isCurrentItem
+        onIsCurrentChanged: if (lazy.isCurrent) lazy.active = true
+        Component.onCompleted: if (lazy.isCurrent) lazy.active = true
+    }
+
     // one of the bottom buttons: an icon and a label under a marker that shows where you are
     component NavButton: AbstractButton {
         id: nav
@@ -405,6 +432,7 @@ ApplicationWindow {
         focusPolicy: Qt.platform.os === "android" ? Qt.NoFocus : Qt.StrongFocus
         Accessible.name: text
         Accessible.role: Accessible.PageTab
+        Accessible.selected: nav.active
         contentItem: Item {
             Column {
                 anchors.centerIn: parent
@@ -418,18 +446,22 @@ ApplicationWindow {
                 Label {
                     text: nav.text
                     color: nav.active ? Api.accent : Api.muted
-                    // five columns of 64 dp on a 320 dp screen: "Pomodoro" needs the smaller size
-                    // (a column under 72 px is a window under 360 px)
-                    font.pixelSize: nav.width < 72 ? 11 : 12
-                    font.weight: nav.active ? Font.Bold : Font.Normal
+                    // five columns of 64 dp on a 320 dp screen: a label that is too wide ("Pomodoro" at a
+                    // large text size) shrinks to fit, down to the 12 px floor, before it is cut
+                    font.pixelSize: Api.fs(12)
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Api.textFloor
+                    // bold "Pomodoro" at 12 px is wider than a 64 dp column: semi-bold there
+                    font.weight: !nav.active ? Font.Normal : nav.width < 72 ? Font.DemiBold : Font.Bold
                     elide: Text.ElideRight
-                    width: Math.min(implicitWidth, Math.max(0, nav.width - 4))
+                    width: Math.min(implicitWidth, nav.width)
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
             }
         }
         background: Rectangle {
             color: nav.down || nav.held ? Qt.alpha(Api.accent, 0.14) : nav.hovered ? Qt.alpha(Api.accent, 0.06) : "transparent"
+            FocusRing { control: nav; outset: -3; baseRadius: 9 }
             Rectangle {
                 visible: nav.active
                 anchors.top: parent.top
@@ -471,7 +503,7 @@ ApplicationWindow {
                 text: qsTr("%n action(s) waiting", "", Api.queue.length)
                       + (Api.queueStuck !== "" ? " · " + Api.queueStuck : "")
                 color: Api.warnColor
-                font.pixelSize: 13
+                font.pixelSize: Api.fs(13)
                 font.weight: Font.DemiBold
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
@@ -540,20 +572,11 @@ ApplicationWindow {
             TodayPage { id: todayScreen }
             PlannerPage {
                 id: plannerScreen
-                onAddRequested: {
-                    findPage.mode = "add"
-                    window.current = window.navFind
-                }
-                onFindRequested: {
-                    findPage.mode = "find"
-                    window.current = window.navFind
-                }
+                onAddRequested: window.openFind("add")
+                onFindRequested: window.openFind("find")
             }
             WeekPage {
-                onAddToCalendar: {
-                    findPage.mode = "add"
-                    window.current = window.navFind
-                }
+                onAddToCalendar: window.openFind("add")
             }
             PomodoroPage {
                 onAttention: {
@@ -561,10 +584,11 @@ ApplicationWindow {
                     window.alert(0)   // flash the taskbar entry until the window is activated
                 }
             }
-            ReportsPage {}
-            ExpectedPage {}
-            FindPage { id: findPage }
-            SettingsPage {}
+            // the screens of the More menu are built on their first visit and then kept
+            LazyPage { sourceComponent: ReportsPage {} }
+            LazyPage { sourceComponent: ExpectedPage {} }
+            LazyPage { id: findSlot; objectName: "findSlot"; sourceComponent: FindPage {} }
+            LazyPage { sourceComponent: SettingsPage {} }
         }
     }
 
@@ -607,7 +631,7 @@ ApplicationWindow {
             spacing: 16
             Label {
                 text: qsTr("Worklog is locked")
-                font.pixelSize: 22
+                font.pixelSize: Api.fs(22)
                 font.bold: true
                 color: Api.fg
                 horizontalAlignment: Text.AlignHCenter

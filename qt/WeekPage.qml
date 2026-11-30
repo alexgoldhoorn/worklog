@@ -321,7 +321,7 @@ ScrollView {
                 Layout.fillWidth: true
                 Label {
                     text: page.weekData ? page.dayLabel(page.weekData.start) + " – " + page.dayLabel(page.weekData.end) : qsTr("Week")
-                    font.pixelSize: 18
+                    font.pixelSize: Api.fs(18)
                     font.weight: Font.Bold
                     fontSizeMode: Text.HorizontalFit   // "Mon 16 Nov – Sun 22 Nov" must not run into the Today button at 360 dp
                     minimumPixelSize: 12
@@ -331,7 +331,7 @@ ScrollView {
                 Label {
                     text: page.weekData ? qsTr("Week %1").arg(Api.weekKey(page.weekData.start).slice(5)) : ""
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     horizontalAlignment: Text.AlignHCenter
                     Layout.fillWidth: true
                 }
@@ -402,7 +402,7 @@ ScrollView {
                     visible: dayCard.modelData.allDay.length > 0
                     text: dayCard.modelData.allDay.join(" · ")
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
@@ -431,7 +431,7 @@ ScrollView {
                                 visible: text !== ""
                                 text: row.modelData.sub
                                 color: Api.muted
-                                font.pixelSize: 11
+                                font.pixelSize: Api.fs(11)
                                 Layout.fillWidth: true
                             }
                         }
@@ -439,7 +439,7 @@ ScrollView {
                             visible: !!row.modelData.edit
                             text: qsTr("edit")
                             flat: true
-                            font.pixelSize: 13
+                            font.pixelSize: Api.fs(13)
                             Accessible.name: qsTr("Edit %1 %2").arg(row.modelData.start).arg(row.modelData.text)
                             Accessible.role: Accessible.Button
                             onClicked: editDialog.openFor(row.modelData.edit)
@@ -498,7 +498,7 @@ ScrollView {
                 Label {
                     text: act.hint
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
@@ -550,7 +550,7 @@ ScrollView {
                 selectionColor: Api.accent
                 selectedTextColor: Api.accentFg
                 font.family: page.monoFamily
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 Layout.fillWidth: true
                 Accessible.role: Accessible.StaticText
                 Accessible.name: qsTr("Outlook list")
@@ -622,7 +622,7 @@ ScrollView {
                 visible: page.formProblem !== "" && (titleField.text !== "" || fromField.text !== "" || toField.text !== "")
                 text: page.formProblem
                 color: Api.warnColor
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
@@ -668,7 +668,7 @@ ScrollView {
                                        goalsCard.goals.fetched ? String(goalsCard.goals.fetched).slice(0, 16).replace("T", " ") : ""]
                                       .filter(x => x).join(" · ") : ""
                 color: Api.muted
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
@@ -692,8 +692,8 @@ ScrollView {
                     columnSpacing: 10
                     rowSpacing: 0
                     Layout.fillWidth: true
-                    Label { text: ms.modelData.due.slice(0, 10); color: ms.tone; font.pixelSize: 12 }
-                    Label { text: page.leftText(ms.daysLeft); color: ms.tone; font.pixelSize: 12; horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
+                    Label { text: ms.modelData.due.slice(0, 10); color: ms.tone; font.pixelSize: Api.fs(12) }
+                    Label { text: page.leftText(ms.daysLeft); color: ms.tone; font.pixelSize: Api.fs(12); horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
                     Label {
                         text: Api.mdHtml(ms.modelData.content)
                         textFormat: Text.StyledText
@@ -730,7 +730,7 @@ ScrollView {
                 visible: goalsCard.has && goalsCard.goals.due_today_or_overdue > 3
                 text: goalsCard.has ? qsTr("%1 due or overdue in total; the three highest priority are shown.").arg(goalsCard.goals.due_today_or_overdue) : ""
                 color: Api.muted
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
@@ -763,14 +763,14 @@ ScrollView {
                 visible: !!(page.gate && page.gate.colour)
                 text: qsTr("Verdict of %1").arg(page.gate.date || "")
                 color: Api.muted
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 Layout.fillWidth: true
             }
             Label {
                 visible: !!(page.gate && page.gate.pre_event)
                 text: "· " + page.preEventText(page.gate ? page.gate.pre_event : null)
                 color: Api.muted
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
@@ -815,14 +815,14 @@ ScrollView {
                     Layout.fillWidth: true
                     RowLayout {
                         Layout.fillWidth: true
-                        Label { text: nrow.modelData[0]; wrapMode: Text.Wrap; Layout.fillWidth: true; font.pixelSize: 13 }
-                        Label { text: nrow.modelData[1]; font.pixelSize: 13; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+                        Label { text: nrow.modelData[0]; wrapMode: Text.Wrap; Layout.fillWidth: true; font.pixelSize: Api.fs(13) }
+                        Label { text: nrow.modelData[1]; font.pixelSize: Api.fs(13); font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
                     }
                     Label {
                         visible: nrow.modelData[2] !== ""
                         text: nrow.modelData[2]
                         color: Api.muted
-                        font.pixelSize: 11
+                        font.pixelSize: Api.fs(11)
                         Layout.fillWidth: true
                     }
                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Api.line2 }
@@ -870,7 +870,7 @@ ScrollView {
                         Label {
                             anchors.centerIn: parent
                             text: sq.modelData.date.slice(8)
-                            font.pixelSize: 10
+                            font.pixelSize: Api.fsFixed(10)
                         }
                     }
                 }
@@ -912,7 +912,7 @@ ScrollView {
                     property alias field: bfield
                     spacing: 2
                     Layout.fillWidth: true
-                    Label { text: brow.modelData.label; font.pixelSize: 12; color: Api.muted }
+                    Label { text: brow.modelData.label; font.pixelSize: Api.fs(12); color: Api.muted }
                     TextField {
                         id: bfield
                         inputMethodHints: brow.modelData.number ? Qt.ImhFormattedNumbersOnly : Qt.ImhNone
@@ -926,7 +926,7 @@ ScrollView {
                         visible: brow.modelData.help !== ""
                         text: brow.modelData.help
                         color: Api.muted
-                        font.pixelSize: 11
+                        font.pixelSize: Api.fs(11)
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
                     }
@@ -936,7 +936,7 @@ ScrollView {
                 visible: page.balanceOpen
                 text: qsTr("The load check and the Sunday proposal read them on their next run.")
                 color: Api.muted
-                font.pixelSize: 11
+                font.pixelSize: Api.fs(11)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }

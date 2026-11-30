@@ -60,7 +60,7 @@ Item {
             y: 0
             text: hour
             color: Api.muted
-            font.pixelSize: 10
+            font.pixelSize: Api.fsFixed(10)
         }
     }
 
@@ -78,7 +78,7 @@ Item {
                 height: parent.height
                 text: root.weekdays[dayRow.index]
                 color: Api.muted
-                font.pixelSize: 10
+                font.pixelSize: Api.fsFixed(10)
                 horizontalAlignment: Text.AlignRight
                 verticalAlignment: Text.AlignVCenter
             }

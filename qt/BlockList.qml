@@ -63,6 +63,20 @@ ColumnLayout {
         return out
     }
 
+    // what a screen reader says for a block's row: "09:00–10:30, work, project · client, 1:30", then
+    // "running" and the warning. `live` is the running block's elapsed time ("" for a closed block).
+    function rowName(b, live, warning) {
+        const parts = [b.start + "–" + (b.end || ""), b.type || "",
+                       [b.project, b.client].filter(x => !!x).join(" · "), live !== "" ? live : (b.duration || "")]
+        if (live !== "")
+            parts.push(qsTr("running"))
+        if (b.auto_closed)
+            parts.push(qsTr("auto-closed"))
+        if (warning)
+            parts.push(warning)
+        return parts.filter(x => x !== "").join(", ")
+    }
+
     // a meeting that has not started yet cannot be logged
     function notStarted(m) {
         const today = Api.today()
@@ -86,6 +100,10 @@ ColumnLayout {
 
     spacing: 0
     Layout.fillWidth: true
+    // no room for a row on one line (a narrow phone, or large text): the times stack, the duration moves
+    // to the second line, the LIVE pill and the chevron make way, and the type is cut short before
+    // anything runs off the card
+    readonly property bool tight: width > 0 && width < 290 * Api.textScale
 
     BusyIndicator {
         visible: root.loading
@@ -101,14 +119,14 @@ ColumnLayout {
         Layout.bottomMargin: 16
         Label {
             text: qsTr("No blocks yet")
-            font.pixelSize: 14
+            font.pixelSize: Api.fs(14)
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
         }
         Label {
             text: qsTr("Press Start or the + button")
-            font.pixelSize: 12
-            opacity: 0.6
+            font.pixelSize: Api.fs(12)
+            color: Api.muted
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
         }
@@ -128,6 +146,11 @@ ColumnLayout {
             readonly property bool running: row.modelData.id === root.runningId
             readonly property bool flagged: !!row.modelData.flags
                                             && (row.modelData.flags.overlap || row.modelData.flags.start_gt_end)
+            readonly property string durationText: row.gap || row.seam || row.ghost ? ""
+                                                 : row.running ? Api.fmtHM(root.liveSec / 3600) : (row.modelData.duration || "")
+            readonly property string flagText: !row.flagged ? ""
+                                             : row.modelData.flags.start_gt_end ? qsTr("Ends before it starts")
+                                             : qsTr("Overlaps an earlier block · both count in full")
             spacing: 0
             Layout.fillWidth: true
 
@@ -141,28 +164,30 @@ ColumnLayout {
 
             RowLayout {   // a gap: offer to close it (stretch a neighbour) or to fill it
                 visible: row.gap
-                spacing: 4
+                spacing: root.tight ? 0 : 4
                 Layout.fillWidth: true
-                Layout.leftMargin: 26
+                Layout.leftMargin: root.tight ? 0 : 26
                 implicitHeight: 40
+                Item { visible: root.tight; Layout.fillWidth: true }   // the buttons stay on the right
                 Label {
+                    visible: !root.tight   // no room for it beside the four buttons
                     text: row.gap ? qsTr("gap %1 · %2–%3").arg(Api.fmtHM(root.minutes(row.modelData.start, row.modelData.end) / 60))
                                                           .arg(row.modelData.start).arg(row.modelData.end) : ""
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
                 AppIconButton {
                     text: "↓"
-                    font.pixelSize: 18
+                    font.pixelSize: Api.fs(18)
                     ink: Api.muted
                     name: row.gap ? qsTr("Extend the previous block to %1").arg(row.modelData.end) : ""
                     onClicked: root.stretchRequested(row.modelData.prev, root.stretchFields(row.modelData, true))
                 }
                 AppIconButton {
                     text: "↑"
-                    font.pixelSize: 18
+                    font.pixelSize: Api.fs(18)
                     ink: Api.muted
                     name: row.gap ? qsTr("Start the next block at %1").arg(row.modelData.start) : ""
                     onClicked: root.stretchRequested(row.modelData.next, root.stretchFields(row.modelData, false))
@@ -170,11 +195,15 @@ ColumnLayout {
                 AppButton {
                     text: qsTr("+ work")
                     flat: true
+                    leftPadding: root.tight ? 8 : 16
+                    rightPadding: root.tight ? 8 : 16
                     onClicked: root.fillGap(row.modelData.start, row.modelData.end, false)
                 }
                 AppButton {
                     text: qsTr("+ break")
                     flat: true
+                    leftPadding: root.tight ? 8 : 16
+                    rightPadding: root.tight ? 8 : 16
                     onClicked: root.fillGap(row.modelData.start, row.modelData.end, true)
                 }
             }
@@ -188,7 +217,7 @@ ColumnLayout {
                 Label {
                     text: qsTr("same as above")
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -203,7 +232,6 @@ ColumnLayout {
             RowLayout {   // a meeting from the work calendar, not logged yet: grey
                 visible: row.ghost
                 spacing: 12
-                opacity: row.meeting.dismissed ? 0.5 : 0.75
                 Layout.fillWidth: true
                 Layout.leftMargin: 8
                 Layout.rightMargin: 4
@@ -219,11 +247,11 @@ ColumnLayout {
                     border.width: 1
                 }
                 Label {
-                    text: row.ghost ? row.meeting.start + "–" + row.meeting.end : ""
+                    text: row.ghost ? row.meeting.start + "–" + (root.tight ? "\n" : "") + row.meeting.end : ""
                     color: Api.muted
-                    font.pixelSize: 14
+                    font.pixelSize: Api.fs(14)
                     font.features: { "tnum": 1 }
-                    Layout.preferredWidth: 96
+                    Layout.preferredWidth: Math.ceil((root.tight ? 52 : 96) * Api.textScale)
                 }
                 ColumnLayout {
                     spacing: 0
@@ -232,7 +260,7 @@ ColumnLayout {
                         text: row.ghost ? row.meeting.title || qsTr("(no title)") : ""
                         color: Api.muted
                         font.italic: true
-                        font.pixelSize: 14
+                        font.pixelSize: Api.fs(14)
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -240,7 +268,7 @@ ColumnLayout {
                         text: !row.ghost ? "" : [qsTr("meet"), row.meeting.pending ? qsTr("not synced yet") : "",
                                                  row.meeting.dismissed ? qsTr("dismissed") : ""].filter(x => !!x).join(" · ")
                         color: Api.muted
-                        font.pixelSize: 12
+                        font.pixelSize: Api.fs(12)
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -259,7 +287,7 @@ ColumnLayout {
                 AppIconButton {
                     visible: !row.meeting.dismissed
                     text: "×"
-                    font.pixelSize: 18
+                    font.pixelSize: Api.fs(18)
                     ink: Api.muted
                     name: qsTr("Dismiss for today")
                     onClicked: root.meetingDismissRequested(row.meeting)
@@ -267,16 +295,19 @@ ColumnLayout {
             }
 
             ItemDelegate {
+                id: blockRow
                 visible: !row.gap && !row.seam && !row.ghost
-                implicitHeight: 56
+                implicitHeight: Math.round(56 * Math.max(1, Api.textScale))   // two lines of larger text need the room
                 leftPadding: 8
                 rightPadding: 8
                 Layout.fillWidth: true
                 onClicked: root.editRequested(row.modelData)
+                Accessible.name: root.rowName(row.modelData, row.running ? Api.fmtHM(root.liveSec / 3600) : "", row.flagText)
 
                 background: Rectangle {
                     radius: 8
                     color: row.running ? Qt.alpha(Api.workColor, 0.08) : "transparent"
+                    FocusRing { control: blockRow; outset: -2 }
                 }
 
                 contentItem: RowLayout {
@@ -291,10 +322,10 @@ ColumnLayout {
                         opacity: row.modelData.end || row.running ? 1 : 0.6
                     }
                     Label {
-                        text: row.modelData.start + "–" + (row.modelData.end || "")
-                        font.pixelSize: 14
+                        text: row.modelData.start + "–" + (root.tight ? "\n" : "") + (row.modelData.end || "")
+                        font.pixelSize: Api.fs(14)
                         font.features: { "tnum": 1 }
-                        Layout.preferredWidth: 96
+                        Layout.preferredWidth: Math.ceil((root.tight ? 52 : 96) * Api.textScale)
                     }
                     ColumnLayout {
                         spacing: 0
@@ -305,14 +336,19 @@ ColumnLayout {
                             Rectangle {   // the type as a tag, coloured like the web table
                                 radius: 6
                                 color: row.isBreak ? Api.breakBg : Api.workBg
-                                implicitWidth: typeTag.implicitWidth + 12
+                                implicitWidth: Math.ceil(typeTag.implicitWidth) + 12   // whole pixels: the layout rounds, and a hair less cuts the label
                                 implicitHeight: typeTag.implicitHeight + 4
+                                Layout.fillWidth: true   // may shrink (the label is cut), never grows
+                                Layout.maximumWidth: implicitWidth
+                                Layout.minimumWidth: Math.min(implicitWidth, 28)
                                 Label {
                                     id: typeTag
                                     anchors.centerIn: parent
+                                    width: Math.min(Math.ceil(implicitWidth), parent.width - 12)
+                                    elide: Text.ElideRight
                                     text: row.modelData.type || ""
                                     color: row.isBreak ? Api.breakColor : Api.workColor
-                                    font.pixelSize: 13
+                                    font.pixelSize: Api.fs(13)
                                     font.weight: Font.DemiBold
                                 }
                             }
@@ -320,10 +356,15 @@ ColumnLayout {
                                 id: bill
                                 visible: !row.isBreak
                                 readonly property var value: row.modelData.billable
-                                implicitWidth: 40   // touch target of at least 40 x 40 dp
-                                implicitHeight: 40
-                                Layout.topMargin: -8
-                                Layout.bottomMargin: -8
+                                // The hit area is Api.hit square (40, on Android 48) and reaches past the
+                                // line it sits on, so a tap just beside the sign still lands here and not on
+                                // the row (which opens the editor); the hover tint stays 40 x 40.
+                                implicitWidth: Api.hit
+                                implicitHeight: Api.hit
+                                Layout.topMargin: -(Api.hit - 24) / 2
+                                Layout.bottomMargin: -(Api.hit - 24) / 2
+                                Layout.leftMargin: 2
+                                Layout.rightMargin: 2
                                 hoverEnabled: true
                                 Accessible.role: Accessible.Button
                                 Accessible.name: qsTr("Billable: %1").arg(bill.value === true ? qsTr("yes")
@@ -334,7 +375,16 @@ ColumnLayout {
                                 ToolTip.visible: hovered
                                 ToolTip.text: qsTr("Billable: %1. Tap to change (%2 yes, ✗ no, – not set)")
                                               .arg(bill.value === true ? qsTr("yes") : bill.value === false ? qsTr("no") : qsTr("not set")).arg(Api.currency)
-                                background: Rectangle { radius: 6; color: bill.hovered ? Api.line2 : "transparent" }
+                                background: Item {
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: 40
+                                        height: 40
+                                        radius: 6
+                                        color: bill.hovered ? Api.line2 : "transparent"
+                                        FocusRing { control: bill; outset: -2; baseRadius: 6 }
+                                    }
+                                }
                                 contentItem: Text {
                                     text: bill.value === true ? Api.currency : bill.value === false ? "✗" : "–"
                                     color: bill.value === true ? Api.workColor : Api.faint
@@ -343,17 +393,40 @@ ColumnLayout {
                                     verticalAlignment: Text.AlignVCenter
                                 }
                             }
-                            Label {
-                                visible: !!row.flagged
-                                text: "⚠"
-                                color: Api.errorColor
-                                ToolTip.visible: flagHover.hovered
-                                ToolTip.text: row.modelData.flags && row.modelData.flags.start_gt_end
-                                              ? qsTr("Ends before it starts") : qsTr("Overlaps an earlier block · both count in full")
-                                HoverHandler { id: flagHover }
+                            AbstractButton {   // the warning: hover or tap shows what is wrong (it is in the row's name too)
+                                id: flag
+                                visible: row.flagged
+                                property bool shown: false
+                                implicitWidth: Api.hit - 8
+                                implicitHeight: Api.hit
+                                Layout.topMargin: -(Api.hit - 24) / 2
+                                Layout.bottomMargin: -(Api.hit - 24) / 2
+                                hoverEnabled: true
+                                Accessible.role: Accessible.Button
+                                Accessible.name: row.flagText
+                                Accessible.onPressAction: flag.clicked()
+                                onClicked: {
+                                    flag.shown = !flag.shown
+                                    if (flag.shown)
+                                        flagTimer.restart()
+                                }
+                                Timer { id: flagTimer; interval: 5000; onTriggered: flag.shown = false }
+                                ToolTip.visible: flag.visible && (flag.hovered || flag.shown)
+                                ToolTip.text: row.flagText
+                                background: Rectangle {
+                                    radius: 6
+                                    color: flag.hovered ? Api.line2 : "transparent"
+                                    FocusRing { control: flag; outset: -2; baseRadius: 6 }
+                                }
+                                contentItem: Text {
+                                    text: "⚠"
+                                    color: Api.errorColor
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                }
                             }
                             Rectangle {
-                                visible: row.running
+                                visible: row.running && !root.tight
                                 radius: 8
                                 color: Api.workColor
                                 implicitWidth: live.implicitWidth + 12
@@ -363,7 +436,7 @@ ColumnLayout {
                                     anchors.centerIn: parent
                                     text: qsTr("LIVE")
                                     color: Api.workFg
-                                    font.pixelSize: 11
+                                    font.pixelSize: Api.fs(11)
                                     font.weight: Font.DemiBold
                                 }
                             }
@@ -371,23 +444,26 @@ ColumnLayout {
                         }
                         Label {
                             visible: text !== ""
-                            text: [row.modelData.project, row.modelData.client].filter(x => !!x).join(" · ")
+                            text: [root.tight ? row.durationText : "", row.modelData.project, row.modelData.client]
+                                  .filter(x => !!x).join(" · ")
                                   + (row.modelData.auto_closed ? qsTr("  (auto-closed)") : "")
-                            opacity: 0.6
-                            font.pixelSize: 12
+                            color: Api.muted
+                            font.pixelSize: Api.fs(12)
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
                     }
                     Label {
-                        text: row.running ? Api.fmtHM(root.liveSec / 3600) : (row.modelData.duration || "")
-                        font.pixelSize: 14
+                        visible: !root.tight
+                        text: row.durationText
+                        font.pixelSize: Api.fs(14)
                         font.features: { "tnum": 1 }
                     }
                     Label {
+                        visible: !root.tight
                         text: "›"
-                        font.pixelSize: 18
-                        opacity: 0.4
+                        font.pixelSize: Api.fs(18)
+                        color: Api.faint
                     }
                 }
             }

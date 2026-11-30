@@ -359,7 +359,7 @@ AppDialog {
                                 Label {
                                     text: dlg.slotHint(slotRow.modelData)
                                     color: Api.muted
-                                    font.pixelSize: 12
+                                    font.pixelSize: Api.fs(12)
                                     wrapMode: Text.Wrap
                                     Layout.fillWidth: true
                                 }
@@ -406,7 +406,7 @@ AppDialog {
                         Label {
                             text: prow.modelData.start + "–" + prow.modelData.end
                             color: Api.muted
-                            font.pixelSize: 12
+                            font.pixelSize: Api.fs(12)
                             font.features: { "tnum": 1 }
                         }
                         Label {

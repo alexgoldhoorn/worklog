@@ -42,6 +42,7 @@ set(WL_QML_FILES
     MoveDialog.qml
     EventEditDialog.qml
     AppButton.qml
+    FocusRing.qml
     AppDialog.qml
     ScrollBody.qml
     TimeField.qml
@@ -95,6 +96,8 @@ set(WL_SOURCES
     autostart.cpp
     timerwidget.h
     timerwidget.cpp
+    systemtext.h
+    systemtext.cpp
     biometric.h
     biometric.cpp
 )

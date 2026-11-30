@@ -263,7 +263,12 @@ ScrollView {
             showCard(st.phase === "awaiting_break" ? "work_end" : "break_end")
     }
     // Api refreshes the shared status itself (after mutations, on a new server, every 30 s)
-    Timer { interval: 1000; running: true; repeat: true; onTriggered: page.tick() }
+    // The 1 s tick runs while an interval counts down (on any tab: it ends the interval) and while the
+    // page shows (the log line's minutes); a hidden, idle or paused Pomodoro wakes nothing.
+    readonly property bool ticking: isCounting(st) && st.pausedLeft === null
+    onTickingChanged: nowMs = Date.now()   // the countdown starts from now, not from the last tick
+    onVisibleChanged: if (visible) tick()
+    Timer { interval: 1000; running: page.ticking || page.visible; repeat: true; onTriggered: page.tick() }
     Timer { id: flashTimer; interval: 2400; onTriggered: page.flashing = false }
 
     SoundEffect {
@@ -320,17 +325,21 @@ ScrollView {
                 Label {
                     text: page.phaseLabel(page.st) + (page.st.pausedLeft !== null ? " · " + qsTr("paused") : "")
                     color: page.tone
-                    font.pixelSize: 18
+                    font.pixelSize: Api.fs(18)
                     font.weight: Font.Bold
                     Layout.alignment: Qt.AlignHCenter
                 }
                 Label {
                     text: page.fmtMS(page.ms)
-                    font.pixelSize: 64
+                    font.pixelSize: Api.fs(64)
                     font.weight: Font.Bold
                     font.features: { "tnum": 1 }
                     opacity: page.st.pausedLeft !== null ? 0.5 : 1
-                    Layout.alignment: Qt.AlignHCenter
+                    // as large as the card allows: at a large text size on a narrow phone it shrinks to fit
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 40
+                    horizontalAlignment: Text.AlignHCenter
+                    Layout.fillWidth: true
                 }
                 Rectangle {
                     implicitHeight: 6
@@ -430,6 +439,9 @@ ScrollView {
 
         Label {
             Layout.leftMargin: 16
+            Layout.rightMargin: 16
+            Layout.fillWidth: true
+            elide: Text.ElideRight
             textFormat: Text.StyledText
             color: Api.muted
             text: {

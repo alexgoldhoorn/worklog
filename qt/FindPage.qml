@@ -206,7 +206,7 @@ ScrollView {
 
         Label {
             text: page.mode === "add" ? qsTr("Add to a calendar") : qsTr("Find a date")
-            font.pixelSize: 18
+            font.pixelSize: Api.fs(18)
             font.weight: Font.Bold
             Layout.topMargin: 12
             Layout.leftMargin: 12
@@ -359,7 +359,7 @@ ScrollView {
                 visible: page.mode === "add"
                 text: qsTr("Goes into %1").arg(page.targetText(page.target))
                 color: Api.muted
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
@@ -391,7 +391,7 @@ ScrollView {
             Label {
                 text: qsTr("ranked by what they cost you: nothing moved, run kept, child care covered, work hours kept normal")
                 color: Api.muted
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
@@ -451,12 +451,12 @@ ScrollView {
                                 visible: row.modelData.verdict === "unknown"
                                 text: qsTr("work calendar unknown")
                                 color: Api.warnColor
-                                font.pixelSize: 12
+                                font.pixelSize: Api.fs(12)
                             }
                             Label {
                                 text: row.modelData.reasons.join(" · ") || qsTr("fits")
                                 color: Api.muted
-                                font.pixelSize: 12
+                                font.pixelSize: Api.fs(12)
                                 wrapMode: Text.Wrap
                                 Layout.fillWidth: true
                             }
@@ -476,7 +476,7 @@ ScrollView {
                 text: qsTr("Work calendar unknown on: %1. Import the Outlook PDF before trusting those.")
                       .arg(page.unknownDays.map(d => page.dayLabel(d)).join(", "))
                 color: Api.muted
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }

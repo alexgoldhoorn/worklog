@@ -41,7 +41,7 @@ Flickable {
                 text: table.cellText(modelData)
                 color: cells.head ? Api.muted
                      : typeof modelData === "object" && modelData !== null && modelData.c ? modelData.c : Api.fg
-                font.pixelSize: cells.head ? 11 : 13
+                font.pixelSize: Api.fs(cells.head ? 11 : 13)
                 font.weight: cells.head || (typeof modelData === "object" && modelData !== null && modelData.b)
                              ? Font.DemiBold : Font.Normal
                 font.capitalization: cells.head ? Font.AllUppercase : Font.MixedCase

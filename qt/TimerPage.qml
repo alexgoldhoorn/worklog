@@ -261,14 +261,14 @@ ScrollView {
         Caption { text: parent.caption; font.weight: Font.DemiBold }
         Label {
             text: Api.fmtH1(parent.worked)
-            font.pixelSize: 18
+            font.pixelSize: Api.fs(18)
             font.weight: Font.Bold
             font.features: { "tnum": 1 }
         }
         Label {
             text: Api.leftOrExtra(parent.worked, parent.expected, true) || qsTr("nothing expected")
             color: parent.worked - parent.expected > 0.005 ? Api.workColor : Api.muted
-            font.pixelSize: 12
+            font.pixelSize: Api.fs(12)
         }
     }
 
@@ -309,7 +309,7 @@ ScrollView {
                                   : page.timerState === "working" ? qsTr("Working")
                                   : page.timerState === "break" ? qsTr("On break") : qsTr("Stopped")
                             color: page.tone
-                            font.pixelSize: 18
+                            font.pixelSize: Api.fs(18)
                             font.weight: Font.Bold
                         }
                         Label {   // why the numbers below may be old
@@ -318,14 +318,14 @@ ScrollView {
                                   : page.status ? qsTr("Offline · last update %1").arg(page.lastUpdate)
                                   : qsTr("Offline · no data yet")
                             color: Api.warnColor
-                            font.pixelSize: 12
+                            font.pixelSize: Api.fs(12)
                             font.weight: Font.DemiBold
                             Layout.fillWidth: true
                             wrapMode: Text.Wrap
                         }
                         Label {
                             text: page.timerState === "stopped" ? "—" : Api.fmtClock(page.liveSec)
-                            font.pixelSize: 40
+                            font.pixelSize: Api.fs(40)
                             font.weight: Font.Bold
                             font.features: { "tnum": 1 }
                         }
@@ -357,7 +357,7 @@ ScrollView {
                         Label {
                             text: qsTr("TODAY") + (page.todayExpH > 0 ? "  · " + Api.leftOrExtra(page.todayH, page.todayExpH, true) : "")
                             color: page.timerState === "stopped" ? Api.muted : page.tone
-                            font.pixelSize: 12
+                            font.pixelSize: Api.fs(12)
                             font.weight: Font.DemiBold
                             Layout.alignment: page.narrow ? Qt.AlignLeft : Qt.AlignRight
                         }
@@ -365,7 +365,7 @@ ScrollView {
                             text: Api.fmtHM(page.todayH)
                                   + (page.todayExpH > 0 ? "<font color='" + Api.muted + "' size='2'> / " + Api.fmtH(page.todayExpH) + "</font>" : "")
                             textFormat: Text.StyledText
-                            font.pixelSize: 24
+                            font.pixelSize: Api.fs(24)
                             font.weight: Font.Bold
                             font.features: { "tnum": 1 }
                             Layout.alignment: page.narrow ? Qt.AlignLeft : Qt.AlignRight
@@ -475,7 +475,7 @@ ScrollView {
                     Label {
                         text: qsTr("At")
                         color: Api.muted
-                        font.pixelSize: 12
+                        font.pixelSize: Api.fs(12)
                     }
                     TimeField {
                         id: atField
@@ -496,7 +496,7 @@ ScrollView {
                               : page.atTime !== "" ? qsTr("Backdated: next press counts from %1").arg(page.atTime) : ""
                         text: page.narrow ? "" : note
                         color: page.atError !== "" ? Api.errorColor : Api.warnColor
-                        font.pixelSize: 12
+                        font.pixelSize: Api.fs(12)
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
                     }
@@ -505,7 +505,7 @@ ScrollView {
                     visible: page.atOpen && page.narrow && text !== ""
                     text: atNote.note
                     color: atNote.color
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
@@ -515,7 +515,7 @@ ScrollView {
                     visible: Qt.platform.os !== "android" && page.wide
                     text: qsTr("S start · P pause · X stop · 1–6 type · / project")
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     horizontalAlignment: Text.AlignHCenter
                     Layout.fillWidth: true
                     Layout.topMargin: 4
@@ -623,14 +623,14 @@ ScrollView {
                     visible: page.timerState === "working" && !page.stale
                     text: "● " + qsTr("live")
                     color: Api.workColor
-                    font.pixelSize: 11
+                    font.pixelSize: Api.fs(11)
                 }
 
                 Label {
                     text: Api.fmtH(page.todayH).replace(" h", "")
                           + "<font color='" + Api.muted + "' size='2'> / " + (page.todayExpH > 0 ? Api.fmtH(page.todayExpH) : "h") + "</font>"
                     textFormat: Text.StyledText
-                    font.pixelSize: 22
+                    font.pixelSize: Api.fs(22)
                     font.weight: Font.Bold
                     font.features: { "tnum": 1 }
                 }
@@ -651,7 +651,7 @@ ScrollView {
                 Label {
                     text: page.todayTarget()
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                 }
                 Label {
                     readonly property var byType: page.status ? page.status.today.by_type : ({})
@@ -659,7 +659,7 @@ ScrollView {
                     text: Object.keys(byType).sort((a, b) => byType[b] - byType[a])
                                 .map(k => k + " " + Math.round(byType[k] * 10) / 10).join(" · ")
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -678,7 +678,7 @@ ScrollView {
                 badge: Label {   // "12.5 h left" / "+1.2 h extra", never a bare signed number
                     text: page.status ? Api.leftOrExtra(page.weekH, page.status.week.expected_h) : ""
                     color: weekTile.extra > 0.005 ? Api.workColor : Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     font.weight: Font.DemiBold
                 }
 
@@ -688,7 +688,7 @@ ScrollView {
                         text: Api.fmtH(page.weekH).replace(" h", "")
                               + "<font color='" + Api.muted + "' size='2'> / " + Api.fmtH(page.status ? page.status.week.expected_h : 0) + "</font>"
                         textFormat: Text.StyledText
-                        font.pixelSize: 22
+                        font.pixelSize: Api.fs(22)
                         font.weight: Font.Bold
                         font.features: { "tnum": 1 }
                         Layout.fillWidth: true
@@ -703,7 +703,7 @@ ScrollView {
                         model: choices.map(v => qsTr("full week %1 h").arg(Api.fmtNum(v, 1)))
                         currentIndex: page.status ? choices.indexOf(page.status.week_basis_h) : -1
                         implicitHeight: 36
-                        font.pixelSize: 12
+                        font.pixelSize: Api.fs(12)
                         ToolTip.visible: hovered
                         ToolTip.text: qsTr("Hours a full week counts as, for Balance and Reports")
                         onActivated: index => Api.request("PUT", "/api/settings", { week_basis_h: choices[index] }, null, e => page.error = e)
@@ -722,7 +722,7 @@ ScrollView {
                             + " · " + qsTr("%1 billable").arg(Api.fmtH(page.status.week.billable_h))
                           : ""
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -742,21 +742,21 @@ ScrollView {
                 Label {
                     text: page.status ? Api.fmtSigned(page.status.net.with_current_h) : ""
                     color: page.status ? Api.signColor(page.status.net.with_current_h) : Api.fg
-                    font.pixelSize: 22
+                    font.pixelSize: Api.fs(22)
                     font.weight: Font.Bold
                     font.features: { "tnum": 1 }
                 }
                 Label {
                     text: balanceTile.since !== "" ? qsTr("extra hours since %1").arg(balanceTile.since) : qsTr("extra hours, all weeks")
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
                 Label {
                     text: page.status ? qsTr("%1 before this week").arg(Api.fmtSigned(page.status.net.without_current_h)) : ""
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
@@ -768,7 +768,7 @@ ScrollView {
             title: qsTr("Today")
             actions: AppRoundButton {
                 text: "+"
-                font.pixelSize: 20
+                font.pixelSize: Api.fs(20)
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Add block")
                 Accessible.name: qsTr("Add block")
