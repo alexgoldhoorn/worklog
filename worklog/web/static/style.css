@@ -1,12 +1,12 @@
 :root {
   --bg: #f3f4f6; --fg: #15181d; --muted: #5d6574; --faint: #5f6978; --card: #ffffff; --line: #e1e4e9; --line2: #eef0f3;
-  --accent: #2563eb; --accent-bg: #e8effd; --accent-fg: #ffffff;
-  --work: #15803d; --work-bg: #e3f6e9; --work-fg: #ffffff;
-  --green: #15803d; --green-bg: #e3f6e9; --amber: #b45309; --amber-bg: #fdf0d5; --red: #dc2626; --red-bg: #fde8e8;
+  --accent: #1f5fea; --accent-bg: #e8effd; --accent-fg: #ffffff;
+  --work: #147c3b; --work-bg: #e3f6e9; --work-fg: #ffffff;
+  --green: #147c3b; --green-bg: #e3f6e9; --amber: #ae5009; --amber-bg: #fdf0d5; --red: #d62323; --red-bg: #fde8e8;
   --meet: #4b5563; --meet-bg: #e9ebef; --pers: #2a78d6; --pers-bg: #e3edfb;
-  --break: #b45309; --break-bg: #fdf0d5; --break-fg: #ffffff;
+  --break: #ae5009; --break-bg: #fdf0d5; --break-fg: #ffffff;
   --stop: #4b5563; --stop-bg: #e9ebef;
-  --danger: #dc2626; --flag-bg: #fde8e8; --auto-bg: #fff6df;
+  --danger: #d62323; --flag-bg: #fde8e8; --auto-bg: #fff6df;
   --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .04);
   --r: 12px; --r-sm: 8px;
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6;
