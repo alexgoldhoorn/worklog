@@ -38,7 +38,7 @@ ColumnLayout {
                 height: parent.height
                 text: bar.modelData.name
                 color: Api.fg
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 elide: Text.ElideRight
                 horizontalAlignment: Text.AlignRight
                 verticalAlignment: Text.AlignVCenter
@@ -58,7 +58,7 @@ ColumnLayout {
                 height: parent.height
                 text: bar.modelData.text
                 color: Api.muted
-                font.pixelSize: 11
+                font.pixelSize: Api.fsFixed(11)
                 verticalAlignment: Text.AlignVCenter
             }
             MouseArea {

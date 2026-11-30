@@ -320,17 +320,21 @@ ScrollView {
                 Label {
                     text: page.phaseLabel(page.st) + (page.st.pausedLeft !== null ? " · " + qsTr("paused") : "")
                     color: page.tone
-                    font.pixelSize: 18
+                    font.pixelSize: Api.fs(18)
                     font.weight: Font.Bold
                     Layout.alignment: Qt.AlignHCenter
                 }
                 Label {
                     text: page.fmtMS(page.ms)
-                    font.pixelSize: 64
+                    font.pixelSize: Api.fs(64)
                     font.weight: Font.Bold
                     font.features: { "tnum": 1 }
                     opacity: page.st.pausedLeft !== null ? 0.5 : 1
-                    Layout.alignment: Qt.AlignHCenter
+                    // as large as the card allows: at a large text size on a narrow phone it shrinks to fit
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 40
+                    horizontalAlignment: Text.AlignHCenter
+                    Layout.fillWidth: true
                 }
                 Rectangle {
                     implicitHeight: 6
@@ -430,6 +434,9 @@ ScrollView {
 
         Label {
             Layout.leftMargin: 16
+            Layout.rightMargin: 16
+            Layout.fillWidth: true
+            elide: Text.ElideRight
             textFormat: Text.StyledText
             color: Api.muted
             text: {

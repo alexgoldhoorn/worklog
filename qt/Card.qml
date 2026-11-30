@@ -31,7 +31,7 @@ Pane {
             Layout.fillWidth: true
             Label {
                 text: card.title
-                font.pixelSize: 16
+                font.pixelSize: Api.fs(16)
                 font.weight: Font.DemiBold
                 color: card.Material.accent
                 Layout.fillWidth: true

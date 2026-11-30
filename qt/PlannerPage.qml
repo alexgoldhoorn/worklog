@@ -467,7 +467,7 @@ ScrollView {
                 visible: !(prepDialog.minutes >= 0 && prepDialog.minutes <= 480)
                 text: qsTr("Minutes must be a number from 0 to 480")
                 color: Api.warnColor
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 Layout.fillWidth: true
             }
         }
@@ -476,7 +476,7 @@ ScrollView {
     // the small text actions of an event row: the shared flat button
     component Tiny: AppButton {
         flat: true
-        font.pixelSize: 13
+        font.pixelSize: Api.fs(13)
         Accessible.name: text
         Accessible.role: Accessible.Button
     }
@@ -497,7 +497,7 @@ ScrollView {
         Label {
             text: stat.value
             color: stat.ink
-            font.pixelSize: 22
+            font.pixelSize: Api.fs(22)
             font.weight: Font.Bold
             font.features: { "tnum": 1 }
             fontSizeMode: Text.HorizontalFit   // "3 h 10" in a third of a 320 dp screen
@@ -508,7 +508,7 @@ ScrollView {
             visible: text !== ""
             text: stat.sub
             color: Api.muted
-            font.pixelSize: 12
+            font.pixelSize: Api.fs(12)
             wrapMode: Text.Wrap
             Layout.fillWidth: true
         }
@@ -533,7 +533,7 @@ ScrollView {
                 Layout.fillWidth: true
                 Label {
                     text: page.day ? page.fmtDate(page.day.date) : qsTr("Day")
-                    font.pixelSize: 18
+                    font.pixelSize: Api.fs(18)
                     font.weight: Font.Bold
                     horizontalAlignment: Text.AlignHCenter
                     Layout.fillWidth: true
@@ -542,7 +542,7 @@ ScrollView {
                     text: page.day ? Api.relDay(page.day.date, Api.today()) : ""
                     visible: text !== ""
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     horizontalAlignment: Text.AlignHCenter
                     Layout.fillWidth: true
                 }
@@ -626,7 +626,7 @@ ScrollView {
                 spacing: 8
                 Label {
                     text: qsTr("First up")
-                    font.pixelSize: 16
+                    font.pixelSize: Api.fs(16)
                     font.weight: Font.DemiBold
                     color: page.Material.accent
                     Layout.fillWidth: true
@@ -666,7 +666,7 @@ ScrollView {
                                 visible: ft.modelData.kind === "duty"
                                 text: ft.modelData.fit_line || ""
                                 color: ft.modelData.fits === false ? Api.warnColor : Api.muted
-                                font.pixelSize: 12
+                                font.pixelSize: Api.fs(12)
                                 wrapMode: Text.Wrap
                                 Layout.fillWidth: true
                             }
@@ -676,7 +676,7 @@ ScrollView {
                                 text: prep ? qsTr("Prep: %1 · %2 min · start by %3").arg(prep.text || qsTr("(no text)")).arg(prep.minutes).arg(prep.start_by)
                                            : qsTr("No prep note yet.")
                                 color: Api.muted
-                                font.pixelSize: 12
+                                font.pixelSize: Api.fs(12)
                                 wrapMode: Text.Wrap
                                 Layout.fillWidth: true
                             }
@@ -737,7 +737,7 @@ ScrollView {
                 visible: text !== ""
                 text: page.classifyLine(page.day)
                 color: Api.warnColor
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
@@ -745,7 +745,7 @@ ScrollView {
                 visible: page.mirrorNote(page.day) !== ""
                 text: page.mirrorNote(page.day)
                 color: Api.warnColor
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
@@ -767,7 +767,7 @@ ScrollView {
                         RowLayout {
                             spacing: 8
                             Rectangle { height: 2; color: Api.errorColor; Layout.fillWidth: true }
-                            Label { text: qsTr("now %1").arg(tl.modelData.now); color: Api.errorColor; font.pixelSize: 12; font.weight: Font.DemiBold }
+                            Label { text: qsTr("now %1").arg(tl.modelData.now); color: Api.errorColor; font.pixelSize: Api.fs(12); font.weight: Font.DemiBold }
                             Rectangle { height: 2; color: Api.errorColor; Layout.fillWidth: true }
                         }
                     }
@@ -801,7 +801,7 @@ ScrollView {
                                 Label {
                                     text: page.laneName(evRow.lane)
                                     color: page.laneColor(evRow.lane)
-                                    font.pixelSize: 12
+                                    font.pixelSize: Api.fs(12)
                                     Layout.fillWidth: true
                                 }
                                 Flow {
@@ -886,7 +886,7 @@ ScrollView {
                 visible: !!(page.day && page.day.training && page.day.training.easy_week)
                 text: qsTr("easy week")
                 color: Api.workColor
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 font.weight: Font.DemiBold
             }
             Label {
@@ -914,7 +914,7 @@ ScrollView {
                         readonly property var t: page.day ? page.day.training : null
                         text: t ? (t.block_state ? qsTr("block %1").arg(t.block_state) : qsTr("no block yet (Sunday proposes one)")) : ""
                         color: Api.muted
-                        font.pixelSize: 12
+                        font.pixelSize: Api.fs(12)
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
                     }
@@ -960,7 +960,7 @@ ScrollView {
                     }
                     Label {
                         text: page.timerLine(page.day)
-                        font.pixelSize: 18
+                        font.pixelSize: Api.fs(18)
                         font.weight: Font.Bold
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
@@ -1100,7 +1100,7 @@ ScrollView {
                         visible: !!mrow.modelData.due
                         text: mrow.modelData.due ? page.fmtDate(mrow.modelData.due) + " · " + qsTr("%1 d").arg(mrow.modelData.days_left) : ""
                         color: Api.muted
-                        font.pixelSize: 12
+                        font.pixelSize: Api.fs(12)
                     }
                 }
             }
@@ -1114,7 +1114,7 @@ ScrollView {
             Label {
                 text: page.subLine(page.day)
                 color: Api.muted
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
@@ -1143,7 +1143,7 @@ ScrollView {
                       : qsTr("Last export %1. Meetings added since come from you or the PA.")
                         .arg(m.stale_days === 0 ? qsTr("today") : m.stale_days === 1 ? qsTr("yesterday") : qsTr("%1 days ago").arg(m.stale_days))
                 color: Api.muted
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
@@ -1175,7 +1175,7 @@ ScrollView {
                     Label {
                         text: qrow.modelData.status === "failed" ? qsTr("failed: %1").arg(qrow.modelData.error) : qsTr("waiting to sync")
                         color: qrow.modelData.status === "failed" ? Api.errorColor : Api.muted
-                        font.pixelSize: 12
+                        font.pixelSize: Api.fs(12)
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
                     }

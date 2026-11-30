@@ -17,6 +17,14 @@ ApplicationWindow {
     Material.accent: Api.accent
     Material.background: Api.bg
     color: Api.bg
+    // The controls' own text (Material: 14 px) follows the system's text size too. Only when that is not
+    // the default: an explicit window font would also flatten the sizes Material gives fields and menus.
+    Binding {
+        target: window
+        property: "font.pixelSize"
+        value: Api.fs(14)
+        when: Api.textScale !== 1
+    }
 
     // Windows: closing the window hides it to the tray (when the tray exists and the setting is on)
     readonly property var trayCtl: trayLoader.item
@@ -206,7 +214,7 @@ ApplicationWindow {
             Label {
                 visible: window.current !== window.navTimer
                 text: window.titles[window.current] || ""
-                font.pixelSize: 16
+                font.pixelSize: Api.fs(16)
                 font.weight: Font.DemiBold
                 color: Api.fg
                 elide: Text.ElideRight
@@ -419,9 +427,11 @@ ApplicationWindow {
                 Label {
                     text: nav.text
                     color: nav.active ? Api.accent : Api.muted
-                    // five columns of 64 dp on a 320 dp screen: "Pomodoro" needs the smaller size
-                    // (a column under 72 px is a window under 360 px)
-                    font.pixelSize: nav.width < 72 ? 11 : 12
+                    // five columns of 64 dp on a 320 dp screen: a label that is too wide ("Pomodoro" at a
+                    // large text size) shrinks to fit, down to the 12 px floor, before it is cut
+                    font.pixelSize: Api.fs(12)
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Api.textFloor
                     font.weight: nav.active ? Font.Bold : Font.Normal
                     elide: Text.ElideRight
                     width: Math.min(implicitWidth, Math.max(0, nav.width - 4))
@@ -473,7 +483,7 @@ ApplicationWindow {
                 text: qsTr("%n action(s) waiting", "", Api.queue.length)
                       + (Api.queueStuck !== "" ? " · " + Api.queueStuck : "")
                 color: Api.warnColor
-                font.pixelSize: 13
+                font.pixelSize: Api.fs(13)
                 font.weight: Font.DemiBold
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
@@ -609,7 +619,7 @@ ApplicationWindow {
             spacing: 16
             Label {
                 text: qsTr("Worklog is locked")
-                font.pixelSize: 22
+                font.pixelSize: Api.fs(22)
                 font.bold: true
                 color: Api.fg
                 horizontalAlignment: Text.AlignHCenter

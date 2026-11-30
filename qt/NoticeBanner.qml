@@ -50,7 +50,7 @@ Pane {
         Label {
             text: banner.level === "info" ? "ⓘ" : "⚠"
             color: banner.tone
-            font.pixelSize: 16
+            font.pixelSize: Api.fs(16)
         }
         Label {
             text: banner.text
@@ -60,7 +60,7 @@ Pane {
         Label {
             visible: banner.tappable
             text: "›"
-            font.pixelSize: 18
+            font.pixelSize: Api.fs(18)
             opacity: 0.5
         }
         AppButton {

@@ -129,14 +129,14 @@ Popup {
         RowLayout {
             Layout.fillWidth: true
             spacing: 0
-            Label { text: qsTr("Wk"); color: Api.faint; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; Layout.fillWidth: true; Layout.preferredWidth: 1 }
+            Label { text: qsTr("Wk"); color: Api.faint; font.pixelSize: Api.fs(11); horizontalAlignment: Text.AlignHCenter; Layout.fillWidth: true; Layout.preferredWidth: 1 }
             Repeater {
                 model: 7
                 Label {
                     required property int index
                     text: Api.locale.dayName((index + 1) % 7, Locale.ShortFormat).substring(0, 2)   // Qt: 0 = Sunday
                     color: Api.muted
-                    font.pixelSize: 11
+                    font.pixelSize: Api.fs(11)
                     horizontalAlignment: Text.AlignHCenter
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
@@ -154,7 +154,7 @@ Popup {
                 Label {
                     text: weekRow.modelData.week
                     color: Api.faint
-                    font.pixelSize: 11
+                    font.pixelSize: Api.fs(11)
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     Layout.fillWidth: true

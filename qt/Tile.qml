@@ -28,7 +28,10 @@ Pane {
             Caption {
                 text: tile.caption
                 font.weight: Font.DemiBold
+                wrapMode: Text.NoWrap   // one word: cut it, never break it
+                elide: Text.ElideRight
                 Layout.fillWidth: true
+                Layout.maximumWidth: -1
             }
             Rectangle {
                 id: helpDot
@@ -44,7 +47,7 @@ Pane {
                 Label {
                     anchors.centerIn: parent
                     text: "?"
-                    font.pixelSize: 11
+                    font.pixelSize: Api.fsFixed(11)
                     font.weight: Font.DemiBold
                     color: Api.muted
                 }

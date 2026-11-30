@@ -79,7 +79,7 @@ Item {
                 y: chart.py(tick.modelData) - height / 2
                 text: (chart.signedAxis && tick.modelData > 0 ? "+" : "") + Api.fmtNum(tick.modelData, 1)
                 color: Api.muted
-                font.pixelSize: 10
+                font.pixelSize: Api.fsFixed(10)
                 horizontalAlignment: Text.AlignRight
             }
         }
@@ -171,7 +171,7 @@ Item {
             y: chart.height - height
             text: modelData.label
             color: Api.muted
-            font.pixelSize: 10
+            font.pixelSize: Api.fsFixed(10)
         }
     }
 

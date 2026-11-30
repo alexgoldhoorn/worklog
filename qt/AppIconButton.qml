@@ -14,7 +14,7 @@ ToolButton {
     implicitWidth: 40
     implicitHeight: 40
     padding: 0
-    font.pixelSize: 22
+    font.pixelSize: Api.fs(22)
     font.capitalization: Font.MixedCase
     Accessible.name: btn.name
     Accessible.role: Accessible.Button

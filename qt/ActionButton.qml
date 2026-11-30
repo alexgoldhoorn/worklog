@@ -10,7 +10,7 @@ AbstractButton {
     property color fill
     property color ink
 
-    implicitHeight: 52
+    implicitHeight: Math.max(52, implicitContentHeight + 10)   // taller when the text is larger
     hoverEnabled: true
     Accessible.role: Accessible.Button
     Accessible.name: btn.subtext !== "" ? btn.text + ", " + btn.subtext : btn.text
@@ -35,7 +35,7 @@ AbstractButton {
         Text {
             text: btn.text
             color: btn.inkNow
-            font.pixelSize: 15
+            font.pixelSize: Api.fs(15)
             font.weight: Font.DemiBold
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
@@ -44,7 +44,7 @@ AbstractButton {
             text: btn.subtext
             color: btn.inkNow
             opacity: 0.75
-            font.pixelSize: 11
+            font.pixelSize: Api.fs(11)
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight

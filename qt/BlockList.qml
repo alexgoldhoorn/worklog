@@ -100,6 +100,9 @@ ColumnLayout {
 
     spacing: 0
     Layout.fillWidth: true
+    // no room for a row on one line (a narrow phone with large text): the times stack, the type is cut
+    // short before anything runs off the card, and the LIVE pill and the chevron make way
+    readonly property bool tight: width > 0 && width < 290 * Api.textScale
 
     BusyIndicator {
         visible: root.loading
@@ -115,13 +118,13 @@ ColumnLayout {
         Layout.bottomMargin: 16
         Label {
             text: qsTr("No blocks yet")
-            font.pixelSize: 14
+            font.pixelSize: Api.fs(14)
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
         }
         Label {
             text: qsTr("Press Start or the + button")
-            font.pixelSize: 12
+            font.pixelSize: Api.fs(12)
             opacity: 0.6
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
@@ -158,28 +161,28 @@ ColumnLayout {
 
             RowLayout {   // a gap: offer to close it (stretch a neighbour) or to fill it
                 visible: row.gap
-                spacing: 4
+                spacing: root.tight ? 0 : 4
                 Layout.fillWidth: true
-                Layout.leftMargin: 26
+                Layout.leftMargin: root.tight ? 0 : 26
                 implicitHeight: 40
                 Label {
                     text: row.gap ? qsTr("gap %1 · %2–%3").arg(Api.fmtHM(root.minutes(row.modelData.start, row.modelData.end) / 60))
                                                           .arg(row.modelData.start).arg(row.modelData.end) : ""
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
                 AppIconButton {
                     text: "↓"
-                    font.pixelSize: 18
+                    font.pixelSize: Api.fs(18)
                     ink: Api.muted
                     name: row.gap ? qsTr("Extend the previous block to %1").arg(row.modelData.end) : ""
                     onClicked: root.stretchRequested(row.modelData.prev, root.stretchFields(row.modelData, true))
                 }
                 AppIconButton {
                     text: "↑"
-                    font.pixelSize: 18
+                    font.pixelSize: Api.fs(18)
                     ink: Api.muted
                     name: row.gap ? qsTr("Start the next block at %1").arg(row.modelData.start) : ""
                     onClicked: root.stretchRequested(row.modelData.next, root.stretchFields(row.modelData, false))
@@ -187,11 +190,15 @@ ColumnLayout {
                 AppButton {
                     text: qsTr("+ work")
                     flat: true
+                    leftPadding: root.tight ? 8 : 16
+                    rightPadding: root.tight ? 8 : 16
                     onClicked: root.fillGap(row.modelData.start, row.modelData.end, false)
                 }
                 AppButton {
                     text: qsTr("+ break")
                     flat: true
+                    leftPadding: root.tight ? 8 : 16
+                    rightPadding: root.tight ? 8 : 16
                     onClicked: root.fillGap(row.modelData.start, row.modelData.end, true)
                 }
             }
@@ -205,7 +212,7 @@ ColumnLayout {
                 Label {
                     text: qsTr("same as above")
                     color: Api.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Api.fs(12)
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -236,11 +243,11 @@ ColumnLayout {
                     border.width: 1
                 }
                 Label {
-                    text: row.ghost ? row.meeting.start + "–" + row.meeting.end : ""
+                    text: row.ghost ? row.meeting.start + "–" + (root.tight ? "\n" : "") + row.meeting.end : ""
                     color: Api.muted
-                    font.pixelSize: 14
+                    font.pixelSize: Api.fs(14)
                     font.features: { "tnum": 1 }
-                    Layout.preferredWidth: 96
+                    Layout.preferredWidth: Math.ceil((root.tight ? 52 : 96) * Api.textScale)
                 }
                 ColumnLayout {
                     spacing: 0
@@ -249,7 +256,7 @@ ColumnLayout {
                         text: row.ghost ? row.meeting.title || qsTr("(no title)") : ""
                         color: Api.muted
                         font.italic: true
-                        font.pixelSize: 14
+                        font.pixelSize: Api.fs(14)
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -257,7 +264,7 @@ ColumnLayout {
                         text: !row.ghost ? "" : [qsTr("meet"), row.meeting.pending ? qsTr("not synced yet") : "",
                                                  row.meeting.dismissed ? qsTr("dismissed") : ""].filter(x => !!x).join(" · ")
                         color: Api.muted
-                        font.pixelSize: 12
+                        font.pixelSize: Api.fs(12)
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -276,7 +283,7 @@ ColumnLayout {
                 AppIconButton {
                     visible: !row.meeting.dismissed
                     text: "×"
-                    font.pixelSize: 18
+                    font.pixelSize: Api.fs(18)
                     ink: Api.muted
                     name: qsTr("Dismiss for today")
                     onClicked: root.meetingDismissRequested(row.meeting)
@@ -311,10 +318,10 @@ ColumnLayout {
                         opacity: row.modelData.end || row.running ? 1 : 0.6
                     }
                     Label {
-                        text: row.modelData.start + "–" + (row.modelData.end || "")
-                        font.pixelSize: 14
+                        text: row.modelData.start + "–" + (root.tight ? "\n" : "") + (row.modelData.end || "")
+                        font.pixelSize: Api.fs(14)
                         font.features: { "tnum": 1 }
-                        Layout.preferredWidth: 96
+                        Layout.preferredWidth: Math.ceil((root.tight ? 52 : 96) * Api.textScale)
                     }
                     ColumnLayout {
                         spacing: 0
@@ -325,14 +332,19 @@ ColumnLayout {
                             Rectangle {   // the type as a tag, coloured like the web table
                                 radius: 6
                                 color: row.isBreak ? Api.breakBg : Api.workBg
-                                implicitWidth: typeTag.implicitWidth + 12
+                                implicitWidth: Math.ceil(typeTag.implicitWidth) + 12   // whole pixels: the layout rounds, and a hair less cuts the label
                                 implicitHeight: typeTag.implicitHeight + 4
+                                Layout.fillWidth: true   // may shrink (the label is cut), never grows
+                                Layout.maximumWidth: implicitWidth
+                                Layout.minimumWidth: Math.min(implicitWidth, 28)
                                 Label {
                                     id: typeTag
                                     anchors.centerIn: parent
+                                    width: Math.min(Math.ceil(implicitWidth), parent.width - 12)
+                                    elide: Text.ElideRight
                                     text: row.modelData.type || ""
                                     color: row.isBreak ? Api.breakColor : Api.workColor
-                                    font.pixelSize: 13
+                                    font.pixelSize: Api.fs(13)
                                     font.weight: Font.DemiBold
                                 }
                             }
@@ -400,7 +412,7 @@ ColumnLayout {
                                 }
                             }
                             Rectangle {
-                                visible: row.running
+                                visible: row.running && !root.tight
                                 radius: 8
                                 color: Api.workColor
                                 implicitWidth: live.implicitWidth + 12
@@ -410,7 +422,7 @@ ColumnLayout {
                                     anchors.centerIn: parent
                                     text: qsTr("LIVE")
                                     color: Api.workFg
-                                    font.pixelSize: 11
+                                    font.pixelSize: Api.fs(11)
                                     font.weight: Font.DemiBold
                                 }
                             }
@@ -421,19 +433,20 @@ ColumnLayout {
                             text: [row.modelData.project, row.modelData.client].filter(x => !!x).join(" · ")
                                   + (row.modelData.auto_closed ? qsTr("  (auto-closed)") : "")
                             opacity: 0.6
-                            font.pixelSize: 12
+                            font.pixelSize: Api.fs(12)
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
                     }
                     Label {
                         text: row.running ? Api.fmtHM(root.liveSec / 3600) : (row.modelData.duration || "")
-                        font.pixelSize: 14
+                        font.pixelSize: Api.fs(14)
                         font.features: { "tnum": 1 }
                     }
                     Label {
+                        visible: !root.tight
                         text: "›"
-                        font.pixelSize: 18
+                        font.pixelSize: Api.fs(18)
                         opacity: 0.4
                     }
                 }

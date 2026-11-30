@@ -67,7 +67,7 @@ ColumnLayout {
             contentItem: Text {
                 text: chip.text
                 color: chip.on ? Api.accentFg : Api.fg
-                font.pixelSize: 13
+                font.pixelSize: Api.fs(13)
                 font.weight: chip.on ? Font.DemiBold : Font.Normal
                 verticalAlignment: Text.AlignVCenter
             }

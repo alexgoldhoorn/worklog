@@ -105,7 +105,7 @@ AppDialog {
                   ? qsTr("Changes the work calendar here only. Move it in Outlook too, or the next PDF import adds it back at the old time.")
                   : qsTr("Changes the event in Google Calendar on the next sync.")
             color: Api.muted
-            font.pixelSize: 12
+            font.pixelSize: Api.fs(12)
             wrapMode: Text.Wrap
             Layout.fillWidth: true
         }
@@ -155,7 +155,7 @@ AppDialog {
             visible: dlg.problem !== ""
             text: dlg.problem
             color: Api.warnColor
-            font.pixelSize: 12
+            font.pixelSize: Api.fs(12)
             wrapMode: Text.Wrap
             Layout.fillWidth: true
         }

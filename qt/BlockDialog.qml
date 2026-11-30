@@ -419,7 +419,7 @@ AppDialog {
                 visible: dlg.splitOf !== null
                 text: qsTr("The part to cut out, for example a break you forgot. The rest keeps its type and project.")
                 color: Api.muted
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
@@ -512,7 +512,7 @@ AppDialog {
                 visible: dlg.timeProblem !== ""
                 text: dlg.timeProblem
                 color: Api.errorColor
-                font.pixelSize: 12
+                font.pixelSize: Api.fs(12)
                 Layout.fillWidth: true
             }
             NoticeBanner {

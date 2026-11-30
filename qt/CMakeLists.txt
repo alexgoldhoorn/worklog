@@ -96,6 +96,8 @@ set(WL_SOURCES
     autostart.cpp
     timerwidget.h
     timerwidget.cpp
+    systemtext.h
+    systemtext.cpp
     biometric.h
     biometric.cpp
 )

@@ -57,6 +57,7 @@ QtObject {
             else
                 password = legacy   // the store is unavailable: keep working, retry next start
         }
+        readTextScale()
         if (requireUnlock && Biometric.isAvailable())
             locked = true
         else if (password === "")
@@ -151,11 +152,25 @@ QtObject {
                     api.leftAt = Date.now()
                 return
             }
+            api.readTextScale()   // the text size may have been changed in the system's settings meanwhile
             const away = api.leftAt > 0 ? Date.now() - api.leftAt : 0
             api.leftAt = 0
             if (Qt.platform.os === "android" && api.requireUnlock && away > api.relockAfterMs && Biometric.isAvailable())
                 api.lock()
         }
+    }
+
+    // ---- type scale ------------------------------------------------------------------------------
+    // Every text size goes through fs(): the size at the default setting times the system's text size
+    // (Android's font scale; 1 elsewhere), and never under 12 px. fsFixed() is for text inside a shape
+    // of a fixed size (chart axes, the "?" dot): the 12 px floor without the scaling.
+    readonly property int textFloor: 12
+    property real textScale: 1.0   // not readonly: the tests set it
+    function fs(px) { return Math.max(textFloor, Math.round(px * textScale)) }
+    function fsFixed(px) { return Math.max(textFloor, px) }
+    function readTextScale() {
+        const s = SystemText.fontScale()
+        textScale = Math.max(0.85, Math.min(2, s > 0 ? s : 1))
     }
 
     // The one English locale for every date the app shows: the app ships in English only, and

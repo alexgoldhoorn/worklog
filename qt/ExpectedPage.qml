@@ -153,7 +153,7 @@ ScrollView {
             }
             Label {
                 text: Api.parseDate(page.month + "-01").toLocaleDateString(Api.locale, "MMMM yyyy")
-                font.pixelSize: 20
+                font.pixelSize: Api.fs(20)
                 font.weight: Font.Bold
                 horizontalAlignment: Text.AlignHCenter
                 Layout.fillWidth: true
@@ -217,7 +217,7 @@ ScrollView {
                         Label {
                             text: rowLoader.label
                             color: Api.muted
-                            font.pixelSize: 12
+                            font.pixelSize: Api.fs(12)
                             font.weight: Font.DemiBold
                             topPadding: 10
                             bottomPadding: 2
@@ -282,12 +282,16 @@ ScrollView {
                                     text: Api.parseDate(rowLoader.date).toLocaleDateString(Api.locale, "ddd d")
                                     font.weight: dr.stored ? Font.DemiBold : Font.Normal
                                     color: dr.stored ? Api.fg : Api.muted
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
                                 }
                                 Label {
                                     visible: !!page.badges[rowLoader.source]
                                     text: page.badges[rowLoader.source] || ""
                                     color: rowLoader.source === "holiday" ? Api.breakColor : Api.accent
-                                    font.pixelSize: 11
+                                    font.pixelSize: Api.fs(11)
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
                                 }
                             }
                             TextField {
@@ -334,7 +338,7 @@ ScrollView {
                                 visible: dr.err !== ""
                                 text: dr.err
                                 color: Api.errorColor
-                                font.pixelSize: 12
+                                font.pixelSize: Api.fs(12)
                                 wrapMode: Text.Wrap
                                 Layout.row: 2
                                 Layout.column: 0

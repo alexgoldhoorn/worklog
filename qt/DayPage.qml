@@ -57,7 +57,7 @@ ScrollView {
         Layout.preferredWidth: 1
         Label {
             text: dayTile.value
-            font.pixelSize: 22
+            font.pixelSize: Api.fs(22)
             font.weight: Font.Bold
             font.features: { "tnum": 1 }
         }
@@ -115,7 +115,7 @@ ScrollView {
                         spacing: 0
                         Label {
                             text: Api.parseDate(page.date).toLocaleDateString(Api.locale, "dddd d MMMM yyyy")
-                            font.pixelSize: 18
+                            font.pixelSize: Api.fs(18)
                             font.weight: Font.Bold
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
@@ -123,7 +123,7 @@ ScrollView {
                         Label {
                             text: Api.relDay(page.date, Api.today())
                             color: Api.muted
-                            font.pixelSize: 12
+                            font.pixelSize: Api.fs(12)
                             Layout.fillWidth: true
                         }
                     }
@@ -173,7 +173,7 @@ ScrollView {
             title: qsTr("Blocks")
             actions: AppRoundButton {
                 text: "+"
-                font.pixelSize: 20
+                font.pixelSize: Api.fs(20)
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Add block")
                 Accessible.name: qsTr("Add block")

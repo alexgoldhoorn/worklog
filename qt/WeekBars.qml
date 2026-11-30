@@ -81,7 +81,7 @@ RowLayout {
             Text {
                 text: cell.modelData.weekday.charAt(0)
                 color: cell.isToday ? Api.fg : Api.muted
-                font.pixelSize: 11
+                font.pixelSize: Api.fs(11)
                 font.weight: Font.DemiBold
                 horizontalAlignment: Text.AlignHCenter
                 Layout.fillWidth: true
