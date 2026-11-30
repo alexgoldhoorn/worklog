@@ -451,9 +451,10 @@ ApplicationWindow {
                     font.pixelSize: Api.fs(12)
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: Api.textFloor
-                    font.weight: nav.active ? Font.Bold : Font.Normal
+                    // bold "Pomodoro" at 12 px is wider than a 64 dp column: semi-bold there
+                    font.weight: !nav.active ? Font.Normal : nav.width < 72 ? Font.DemiBold : Font.Bold
                     elide: Text.ElideRight
-                    width: Math.min(implicitWidth, Math.max(0, nav.width - 4))
+                    width: Math.min(implicitWidth, nav.width)
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
             }

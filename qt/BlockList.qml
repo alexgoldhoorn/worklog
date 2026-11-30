@@ -100,8 +100,9 @@ ColumnLayout {
 
     spacing: 0
     Layout.fillWidth: true
-    // no room for a row on one line (a narrow phone with large text): the times stack, the type is cut
-    // short before anything runs off the card, and the LIVE pill and the chevron make way
+    // no room for a row on one line (a narrow phone, or large text): the times stack, the duration moves
+    // to the second line, the LIVE pill and the chevron make way, and the type is cut short before
+    // anything runs off the card
     readonly property bool tight: width > 0 && width < 290 * Api.textScale
 
     BusyIndicator {
@@ -145,6 +146,8 @@ ColumnLayout {
             readonly property bool running: row.modelData.id === root.runningId
             readonly property bool flagged: !!row.modelData.flags
                                             && (row.modelData.flags.overlap || row.modelData.flags.start_gt_end)
+            readonly property string durationText: row.gap || row.seam || row.ghost ? ""
+                                                 : row.running ? Api.fmtHM(root.liveSec / 3600) : (row.modelData.duration || "")
             readonly property string flagText: !row.flagged ? ""
                                              : row.modelData.flags.start_gt_end ? qsTr("Ends before it starts")
                                              : qsTr("Overlaps an earlier block · both count in full")
@@ -165,7 +168,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: root.tight ? 0 : 26
                 implicitHeight: 40
+                Item { visible: root.tight; Layout.fillWidth: true }   // the buttons stay on the right
                 Label {
+                    visible: !root.tight   // no room for it beside the four buttons
                     text: row.gap ? qsTr("gap %1 · %2–%3").arg(Api.fmtHM(root.minutes(row.modelData.start, row.modelData.end) / 60))
                                                           .arg(row.modelData.start).arg(row.modelData.end) : ""
                     color: Api.muted
@@ -292,7 +297,7 @@ ColumnLayout {
             ItemDelegate {
                 id: blockRow
                 visible: !row.gap && !row.seam && !row.ghost
-                implicitHeight: 56
+                implicitHeight: Math.round(56 * Math.max(1, Api.textScale))   // two lines of larger text need the room
                 leftPadding: 8
                 rightPadding: 8
                 Layout.fillWidth: true
@@ -439,7 +444,8 @@ ColumnLayout {
                         }
                         Label {
                             visible: text !== ""
-                            text: [row.modelData.project, row.modelData.client].filter(x => !!x).join(" · ")
+                            text: [root.tight ? row.durationText : "", row.modelData.project, row.modelData.client]
+                                  .filter(x => !!x).join(" · ")
                                   + (row.modelData.auto_closed ? qsTr("  (auto-closed)") : "")
                             color: Api.muted
                             font.pixelSize: Api.fs(12)
@@ -448,7 +454,8 @@ ColumnLayout {
                         }
                     }
                     Label {
-                        text: row.running ? Api.fmtHM(root.liveSec / 3600) : (row.modelData.duration || "")
+                        visible: !root.tight
+                        text: row.durationText
                         font.pixelSize: Api.fs(14)
                         font.features: { "tnum": 1 }
                     }
