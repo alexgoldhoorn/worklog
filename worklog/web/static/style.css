@@ -754,6 +754,10 @@ dialog.sheet.narrow { width: min(440px, calc(100vw - 20px)); }
   .day .tiny, .day .tiny.btn, .tl .ev .tiny, .tl .ev .btns button { min-height: 32px; }
   .wgrid .ev.proposed, .wgrid .ev.approved { min-height: 36px; }
 }
+/* the Week list's move / edit links on a phone: a 32 px tap area, not just the 12 px word */
+@media (max-width: 700px) {
+  .wgrid .ev a.mv, .wgrid .ev button.mv { display: inline-flex; align-items: center; min-height: 32px; padding: 0 8px; margin-left: 2px; vertical-align: middle; }
+}
 /* an approved block's remove button sits in the corner, so a short block does not clip it */
 .wgrid .ev.approved .btns { position: absolute; top: 1px; right: 2px; margin: 0; }
 @media (max-width: 700px) { .wgrid .ev.approved .btns { position: static; margin-top: 3px; } }
