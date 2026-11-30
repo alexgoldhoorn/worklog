@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 
 option(WORKLOG_TESTS "Build the Qt Quick tests (tests/); they need a running server, see tests/run_tests.py" OFF)
 
-project(WorkLogApp VERSION 0.10 LANGUAGES CXX)
+project(WorkLogApp VERSION 0.11 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
