@@ -45,6 +45,7 @@ ColumnLayout {
                     radius: height / 2
                     color: chip.on ? Api.accent : chip.hovered ? Api.line2 : Api.bg
                     border.color: chip.on ? Api.accent : Api.line
+                    FocusRing { control: chip; outset: -2; baseRadius: parent.radius; ink: chip.on ? Api.accentFg : Api.accent }
                 }
                 contentItem: Text {
                     text: chip.text

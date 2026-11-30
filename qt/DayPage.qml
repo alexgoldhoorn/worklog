@@ -91,27 +91,41 @@ ScrollView {
                     name: qsTr("Previous day")
                     onClicked: page.date = Api.addDays(page.date, -1)
                 }
-                ColumnLayout {   // tap the date to pick any day
+                Item {   // tap the date to pick any day
                     id: dateHeader
-                    spacing: 0
                     Layout.fillWidth: true
+                    implicitHeight: dateCol.implicitHeight
+                    implicitWidth: dateCol.implicitWidth
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Pick a date, now %1").arg(page.date)
+                    Accessible.focusable: true
                     Accessible.onPressAction: datePicker.openFor(page.date)
+                    // only Tab brings the focus here (a tap opens the picker), so the ring means keyboard focus
+                    activeFocusOnTab: true
+                    Keys.onReturnPressed: datePicker.openFor(page.date)
+                    Keys.onEnterPressed: datePicker.openFor(page.date)
+                    Keys.onSpacePressed: datePicker.openFor(page.date)
                     TapHandler { onTapped: datePicker.openFor(page.date) }
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    Label {
-                        text: Api.parseDate(page.date).toLocaleDateString(Api.locale, "dddd d MMMM yyyy")
-                        font.pixelSize: 18
-                        font.weight: Font.Bold
-                        wrapMode: Text.Wrap
-                        Layout.fillWidth: true
-                    }
-                    Label {
-                        text: Api.relDay(page.date, Api.today())
-                        color: Api.muted
-                        font.pixelSize: 12
-                        Layout.fillWidth: true
+                    FocusRing { shown: dateHeader.activeFocus; outset: 4; baseRadius: 4 }
+                    ColumnLayout {
+                        id: dateCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: 0
+                        Label {
+                            text: Api.parseDate(page.date).toLocaleDateString(Api.locale, "dddd d MMMM yyyy")
+                            font.pixelSize: 18
+                            font.weight: Font.Bold
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                        Label {
+                            text: Api.relDay(page.date, Api.today())
+                            color: Api.muted
+                            font.pixelSize: 12
+                            Layout.fillWidth: true
+                        }
                     }
                 }
                 AppIconButton {

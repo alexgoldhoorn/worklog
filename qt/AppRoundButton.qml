@@ -12,6 +12,7 @@ Button {
     background: Rectangle {
         radius: width / 2
         color: !btn.enabled ? Api.line2 : btn.down ? Qt.darker(Api.accent, 1.15) : btn.hovered ? Qt.lighter(Api.accent, 1.06) : Api.accent
+        FocusRing { control: btn; baseRadius: parent.radius }
     }
     contentItem: Label {
         text: btn.text

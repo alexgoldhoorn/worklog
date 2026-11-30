@@ -63,6 +63,20 @@ ColumnLayout {
         return out
     }
 
+    // what a screen reader says for a block's row: "09:00–10:30, work, project · client, 1:30", then
+    // "running" and the warning. `live` is the running block's elapsed time ("" for a closed block).
+    function rowName(b, live, warning) {
+        const parts = [b.start + "–" + (b.end || ""), b.type || "",
+                       [b.project, b.client].filter(x => !!x).join(" · "), live !== "" ? live : (b.duration || "")]
+        if (live !== "")
+            parts.push(qsTr("running"))
+        if (b.auto_closed)
+            parts.push(qsTr("auto-closed"))
+        if (warning)
+            parts.push(warning)
+        return parts.filter(x => x !== "").join(", ")
+    }
+
     // a meeting that has not started yet cannot be logged
     function notStarted(m) {
         const today = Api.today()
@@ -128,6 +142,9 @@ ColumnLayout {
             readonly property bool running: row.modelData.id === root.runningId
             readonly property bool flagged: !!row.modelData.flags
                                             && (row.modelData.flags.overlap || row.modelData.flags.start_gt_end)
+            readonly property string flagText: !row.flagged ? ""
+                                             : row.modelData.flags.start_gt_end ? qsTr("Ends before it starts")
+                                             : qsTr("Overlaps an earlier block · both count in full")
             spacing: 0
             Layout.fillWidth: true
 
@@ -267,16 +284,19 @@ ColumnLayout {
             }
 
             ItemDelegate {
+                id: blockRow
                 visible: !row.gap && !row.seam && !row.ghost
                 implicitHeight: 56
                 leftPadding: 8
                 rightPadding: 8
                 Layout.fillWidth: true
                 onClicked: root.editRequested(row.modelData)
+                Accessible.name: root.rowName(row.modelData, row.running ? Api.fmtHM(root.liveSec / 3600) : "", row.flagText)
 
                 background: Rectangle {
                     radius: 8
                     color: row.running ? Qt.alpha(Api.workColor, 0.08) : "transparent"
+                    FocusRing { control: blockRow; outset: -2 }
                 }
 
                 contentItem: RowLayout {
@@ -334,7 +354,11 @@ ColumnLayout {
                                 ToolTip.visible: hovered
                                 ToolTip.text: qsTr("Billable: %1. Tap to change (%2 yes, ✗ no, – not set)")
                                               .arg(bill.value === true ? qsTr("yes") : bill.value === false ? qsTr("no") : qsTr("not set")).arg(Api.currency)
-                                background: Rectangle { radius: 6; color: bill.hovered ? Api.line2 : "transparent" }
+                                background: Rectangle {
+                                    radius: 6
+                                    color: bill.hovered ? Api.line2 : "transparent"
+                                    FocusRing { control: bill; outset: -2; baseRadius: 6 }
+                                }
                                 contentItem: Text {
                                     text: bill.value === true ? Api.currency : bill.value === false ? "✗" : "–"
                                     color: bill.value === true ? Api.workColor : Api.faint
@@ -343,14 +367,37 @@ ColumnLayout {
                                     verticalAlignment: Text.AlignVCenter
                                 }
                             }
-                            Label {
-                                visible: !!row.flagged
-                                text: "⚠"
-                                color: Api.errorColor
-                                ToolTip.visible: flagHover.hovered
-                                ToolTip.text: row.modelData.flags && row.modelData.flags.start_gt_end
-                                              ? qsTr("Ends before it starts") : qsTr("Overlaps an earlier block · both count in full")
-                                HoverHandler { id: flagHover }
+                            AbstractButton {   // the warning: hover or tap shows what is wrong (it is in the row's name too)
+                                id: flag
+                                visible: row.flagged
+                                property bool shown: false
+                                implicitWidth: 28
+                                implicitHeight: 40
+                                Layout.topMargin: -8
+                                Layout.bottomMargin: -8
+                                hoverEnabled: true
+                                Accessible.role: Accessible.Button
+                                Accessible.name: row.flagText
+                                Accessible.onPressAction: flag.clicked()
+                                onClicked: {
+                                    flag.shown = !flag.shown
+                                    if (flag.shown)
+                                        flagTimer.restart()
+                                }
+                                Timer { id: flagTimer; interval: 5000; onTriggered: flag.shown = false }
+                                ToolTip.visible: flag.visible && (flag.hovered || flag.shown)
+                                ToolTip.text: row.flagText
+                                background: Rectangle {
+                                    radius: 6
+                                    color: flag.hovered ? Api.line2 : "transparent"
+                                    FocusRing { control: flag; outset: -2; baseRadius: 6 }
+                                }
+                                contentItem: Text {
+                                    text: "⚠"
+                                    color: Api.errorColor
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                }
                             }
                             Rectangle {
                                 visible: row.running

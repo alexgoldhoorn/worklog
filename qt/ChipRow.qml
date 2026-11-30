@@ -61,6 +61,7 @@ ColumnLayout {
                     color: chip.on ? Api.accent : chip.hovered ? Api.line2 : Api.bg
                     border.color: chip.on ? Api.accent : Api.line
                     Behavior on color { ColorAnimation { duration: 120 } }
+                    FocusRing { control: chip; outset: -2; baseRadius: parent.radius; ink: chip.on ? Api.accentFg : Api.accent }
                 }
             }
             contentItem: Text {

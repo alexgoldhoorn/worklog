@@ -42,6 +42,7 @@ set(WL_QML_FILES
     MoveDialog.qml
     EventEditDialog.qml
     AppButton.qml
+    FocusRing.qml
     AppDialog.qml
     ScrollBody.qml
     TimeField.qml

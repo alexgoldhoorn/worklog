@@ -405,6 +405,7 @@ ApplicationWindow {
         focusPolicy: Qt.platform.os === "android" ? Qt.NoFocus : Qt.StrongFocus
         Accessible.name: text
         Accessible.role: Accessible.PageTab
+        Accessible.selected: nav.active
         contentItem: Item {
             Column {
                 anchors.centerIn: parent
@@ -430,6 +431,7 @@ ApplicationWindow {
         }
         background: Rectangle {
             color: nav.down || nav.held ? Qt.alpha(Api.accent, 0.14) : nav.hovered ? Qt.alpha(Api.accent, 0.06) : "transparent"
+            FocusRing { control: nav; outset: -3; baseRadius: 9 }
             Rectangle {
                 visible: nav.active
                 anchors.top: parent.top

@@ -21,6 +21,8 @@ ToolButton {
     ToolTip.visible: hovered && btn.name !== "" && !btn.tipSuppressed
     ToolTip.text: btn.name
 
+    FocusRing { control: btn; outset: -2; baseRadius: btn.width / 2 }
+
     contentItem: Label {
         text: btn.text
         font: btn.font

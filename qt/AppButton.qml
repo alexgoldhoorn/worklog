@@ -33,8 +33,8 @@ Button {
              : btn.down ? (Api.dark ? Qt.lighter(Api.line, 1.25) : Api.line)
              : btn.hovered ? (Api.dark ? Qt.lighter(Api.line, 1.12) : Qt.darker(Api.line2, 1.04))
              : (Api.dark ? Api.line : Api.line2)
-        border.color: btn.activeFocus && !btn.primary ? Api.accent : "transparent"
         Behavior on color { ColorAnimation { duration: 100 } }
+        FocusRing { control: btn; ink: btn.destructive ? Api.errorColor : Api.accent }
     }
     contentItem: Label {
         text: btn.text

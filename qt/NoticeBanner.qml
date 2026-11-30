@@ -13,6 +13,8 @@ Pane {
     signal tapped()
 
     readonly property bool isLogin: text.indexOf(Api.loginMessage) >= 0
+    // the login error has its own Settings button for the keyboard; a tappable banner is a button itself
+    readonly property bool acts: tappable && !isLogin
     readonly property color tone: level === "error" ? Api.errorColor
                                 : level === "warn" ? Api.warnColor : Api.infoColor
 
@@ -23,6 +25,23 @@ Pane {
     Material.background: Qt.alpha(tone, 0.15)
     Material.elevation: 0
     Material.roundedScale: Material.SmallScale
+    background: Rectangle {
+        color: banner.Material.background
+        radius: 4
+        FocusRing { control: banner; baseRadius: 4; ink: Api.fg }
+    }
+    activeFocusOnTab: banner.acts
+    Accessible.role: banner.acts ? Accessible.Button : Accessible.StaticText
+    Accessible.name: banner.text
+    Accessible.onPressAction: if (banner.acts) banner.tapped()
+    Keys.onReturnPressed: event => banner.keyTap(event)
+    Keys.onEnterPressed: event => banner.keyTap(event)
+    Keys.onSpacePressed: event => banner.keyTap(event)
+    function keyTap(event) {
+        event.accepted = banner.acts
+        if (banner.acts)
+            banner.tapped()
+    }
 
     RowLayout {
         anchors.left: parent.left

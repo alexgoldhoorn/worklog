@@ -26,6 +26,7 @@ AbstractButton {
         color: !btn.enabled ? Api.line2
              : btn.pressed ? Qt.darker(btn.fill, 1.15) : btn.hovered ? Qt.lighter(btn.fill, 1.06) : btn.fill
         Behavior on color { ColorAnimation { duration: 120 } }
+        FocusRing { control: btn; baseRadius: 10; ink: Api.fg }
     }
 
     contentItem: Column {
