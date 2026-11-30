@@ -454,7 +454,7 @@ body.flash { animation: pomo-flash 1s ease-in-out; }
 .wgrid .col .dayhd, .wgrid .col .nothing { display: none; }   /* phone only */
 /* overlapping events share the column in lanes (week.js sets --lane / --lanes) */
 .wgrid .ev { left: calc(var(--lane, 0) * 100% / var(--lanes, 1) + 2px); right: auto; width: calc(var(--span, 1) * 100% / var(--lanes, 1) - 4px); }
-.wgrid .ev.short { padding-top: 1px; padding-bottom: 1px; }
+.wgrid .ev.short { padding-top: 2px; padding-bottom: 2px; }
 .wgrid .ev.short > .t { display: none; }   /* the grid position shows the time; the title gets the one line */
 .wgrid .ev.short:hover > .t, .wgrid .ev.short:focus-within > .t { display: inline; }
 .wgrid .hours { position: relative; border-right: 1px solid var(--line2); }
@@ -481,7 +481,8 @@ body.flash { animation: pomo-flash 1s ease-in-out; }
 .addform label.wide { grid-column: 1 / -1; }
 .addform h3 { grid-column: 1 / -1; margin: 0; font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .addform button[type=submit] { grid-column: 1 / -1; justify-self: start; }
-.addform[hidden], .paste[hidden] { display: none; }   /* display: grid would override the hidden attribute */
+.addform[hidden], .paste[hidden] { display: none; }
+body[data-page="week"] .actions-hint { max-width: 62ch; }   /* the wide Week page keeps a readable line */   /* display: grid would override the hidden attribute */
 @media (max-width: 480px) { .addform button[type=submit] { justify-self: stretch; } }
 @media (max-width: 480px) {
   #summary .col-expected, #summary .col-extra40, #summary .col-days, #summary .col-equiv { display: none; }
