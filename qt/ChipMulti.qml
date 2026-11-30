@@ -36,16 +36,22 @@ ColumnLayout {
                 Accessible.checkable: true
                 Accessible.checked: chip.on
                 Accessible.onPressAction: chip.clicked()
-                implicitHeight: 32
+                implicitHeight: Qt.platform.os === "android" ? Api.hit : 32   // 48 dp touch target; the pill stays 32 high
+                implicitWidth: Math.max(Qt.platform.os === "android" ? Api.hit : 0, implicitContentWidth + leftPadding + rightPadding)
                 leftPadding: 12
                 rightPadding: 12
                 onClicked: root.toggled(chip.modelData.value)
 
-                background: Rectangle {
-                    radius: height / 2
-                    color: chip.on ? Api.accent : chip.hovered ? Api.line2 : Api.bg
-                    border.color: chip.on ? Api.accent : Api.line
-                    FocusRing { control: chip; outset: -2; baseRadius: parent.radius; ink: chip.on ? Api.accentFg : Api.accent }
+                background: Item {
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        height: 32
+                        radius: height / 2
+                        color: chip.on ? Api.accent : chip.hovered ? Api.line2 : Api.bg
+                        border.color: chip.on ? Api.accent : Api.line
+                        FocusRing { control: chip; outset: -2; baseRadius: parent.radius; ink: chip.on ? Api.accentFg : Api.accent }
+                    }
                 }
                 contentItem: Text {
                     text: chip.text

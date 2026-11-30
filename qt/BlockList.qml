@@ -351,10 +351,15 @@ ColumnLayout {
                                 id: bill
                                 visible: !row.isBreak
                                 readonly property var value: row.modelData.billable
-                                implicitWidth: 40   // touch target of at least 40 x 40 dp
-                                implicitHeight: 40
-                                Layout.topMargin: -8
-                                Layout.bottomMargin: -8
+                                // The hit area is Api.hit square (40, on Android 48) and reaches past the
+                                // line it sits on, so a tap just beside the sign still lands here and not on
+                                // the row (which opens the editor); the hover tint stays 40 x 40.
+                                implicitWidth: Api.hit
+                                implicitHeight: Api.hit
+                                Layout.topMargin: -(Api.hit - 24) / 2
+                                Layout.bottomMargin: -(Api.hit - 24) / 2
+                                Layout.leftMargin: 2
+                                Layout.rightMargin: 2
                                 hoverEnabled: true
                                 Accessible.role: Accessible.Button
                                 Accessible.name: qsTr("Billable: %1").arg(bill.value === true ? qsTr("yes")
@@ -365,10 +370,15 @@ ColumnLayout {
                                 ToolTip.visible: hovered
                                 ToolTip.text: qsTr("Billable: %1. Tap to change (%2 yes, ✗ no, – not set)")
                                               .arg(bill.value === true ? qsTr("yes") : bill.value === false ? qsTr("no") : qsTr("not set")).arg(Api.currency)
-                                background: Rectangle {
-                                    radius: 6
-                                    color: bill.hovered ? Api.line2 : "transparent"
-                                    FocusRing { control: bill; outset: -2; baseRadius: 6 }
+                                background: Item {
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: 40
+                                        height: 40
+                                        radius: 6
+                                        color: bill.hovered ? Api.line2 : "transparent"
+                                        FocusRing { control: bill; outset: -2; baseRadius: 6 }
+                                    }
                                 }
                                 contentItem: Text {
                                     text: bill.value === true ? Api.currency : bill.value === false ? "✗" : "–"
@@ -382,10 +392,10 @@ ColumnLayout {
                                 id: flag
                                 visible: row.flagged
                                 property bool shown: false
-                                implicitWidth: 28
-                                implicitHeight: 40
-                                Layout.topMargin: -8
-                                Layout.bottomMargin: -8
+                                implicitWidth: Api.hit - 8
+                                implicitHeight: Api.hit
+                                Layout.topMargin: -(Api.hit - 24) / 2
+                                Layout.bottomMargin: -(Api.hit - 24) / 2
                                 hoverEnabled: true
                                 Accessible.role: Accessible.Button
                                 Accessible.name: row.flagText

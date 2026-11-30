@@ -28,7 +28,7 @@ ColumnLayout {
         model: root.model
         Layout.fillWidth: true
         // the bar sits along the bottom edge: grow by its height so it runs below the chips, not over them
-        implicitHeight: (Qt.platform.os === "android" ? 42 : 34) + (bar.visible ? bar.height + 2 : 0)
+        implicitHeight: (Qt.platform.os === "android" ? Api.hit + 2 : 34) + (bar.visible ? bar.height + 2 : 0)
         // not on touch screens: the cut-off last chip shows it scrolls
         ScrollBar.horizontal: ScrollBar {
             id: bar
@@ -47,7 +47,8 @@ ColumnLayout {
             Accessible.checkable: true
             Accessible.checked: chip.on
             Accessible.onPressAction: chip.clicked()
-            implicitHeight: Qt.platform.os === "android" ? 40 : 32   // 40 dp touch target; the pill stays 32 high
+            implicitHeight: Qt.platform.os === "android" ? Api.hit : 32   // 48 dp touch target; the pill stays 32 high
+            implicitWidth: Math.max(Qt.platform.os === "android" ? Api.hit : 0, implicitContentWidth + leftPadding + rightPadding)
             leftPadding: 12
             rightPadding: 12
             onClicked: root.picked(chip.modelData)

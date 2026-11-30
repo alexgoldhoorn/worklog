@@ -22,7 +22,8 @@ Popup {
     modal: true
     focus: true
     anchors.centerIn: Overlay.overlay
-    width: Math.min(340, parent ? parent.width - 32 : 340)
+    // 8 columns (week number + 7 days): on a touch screen wide enough for 48 dp cells where the screen allows
+    width: Math.min(Qt.platform.os === "android" ? 8 * Api.hit + 24 : 340, parent ? parent.width - 32 : 340)
     padding: 12
     background: Rectangle { color: Api.card; border.color: Api.line; radius: 12 }
 
@@ -159,7 +160,7 @@ Popup {
                     verticalAlignment: Text.AlignVCenter
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    Layout.preferredHeight: 40
+                    Layout.preferredHeight: Api.hit
                 }
                 Repeater {
                     model: weekRow.modelData.days
@@ -171,14 +172,14 @@ Popup {
                         readonly property bool isCursor: cell.modelData.iso === picker.cursor
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        Layout.preferredHeight: 40
+                        Layout.preferredHeight: Api.hit   // the cell is the hit area; the disc inside stays under 40
                         Accessible.role: Accessible.Button
                         Accessible.name: Api.parseDate(cell.modelData.iso).toLocaleDateString(Api.locale, "dddd d MMMM yyyy")
                         Accessible.onPressAction: picker.pick(cell.modelData.iso)
 
                         Rectangle {
                             anchors.centerIn: parent
-                            width: Math.min(parent.width, parent.height) - 2
+                            width: Math.min(parent.width, parent.height, 40) - 2
                             height: width
                             radius: width / 2
                             color: cell.selected ? Api.accent : "transparent"

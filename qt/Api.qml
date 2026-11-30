@@ -168,6 +168,10 @@ QtObject {
         }
     }
 
+    // The smallest side of anything tappable: 48 dp on a touch screen (Android), 40 px with a mouse.
+    // Controls grow their hit area to it and keep the size they are drawn at.
+    readonly property int hit: Qt.platform.os === "android" ? 48 : 40
+
     // ---- type scale ------------------------------------------------------------------------------
     // Every text size goes through fs(): the size at the default setting times the system's text size
     // (Android's font scale; 1 elsewhere), and never under 12 px. fsFixed() is for text inside a shape
