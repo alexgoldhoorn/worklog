@@ -185,6 +185,7 @@ button.primary { background: var(--accent); color: var(--accent-fg); border-colo
 #project { width: 100%; min-height: 36px; padding: 6px 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips:empty::before { content: "—"; color: var(--faint); padding: 6px 0; }
+.proj .chips:empty { display: none; }   /* no projects yet: the field above is enough, no lone dash */
 .chip { border-radius: 999px; padding: 5px 11px; min-height: 36px; font-size: .9rem; background: var(--bg); border-color: var(--line); }
 .chip.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
 .chip.more { color: var(--muted); background: transparent; border-style: dashed; }
@@ -264,7 +265,7 @@ table.grid { border-collapse: separate; border-spacing: 0; width: 100%; backgrou
 .grid.sticky tr.cur td:first-child { background: var(--accent-bg); }
 .grid tr.open td.dur { color: var(--work); font-weight: 700; }
 .grid tr.gap td { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--line2) 6px 8px); font-size: .82rem; padding-top: 3px; padding-bottom: 3px; }
-.grid tr.gap td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.grid tr.gap td:first-child { color: var(--danger); font-weight: 600; }   /* the missing time reads in red; no side stripe */
 .grid tr.gap .fill { min-height: 24px; padding: 1px 7px; font-size: .8rem; border: 1px dashed var(--line); margin-left: 4px; color: var(--fg); }
 .grid td .x { padding: 0 6px; min-height: 36px; min-width: 36px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1; color: var(--faint); }
 .grid td .x:hover { color: var(--danger); background: var(--flag-bg); }
@@ -275,8 +276,6 @@ table.grid { border-collapse: separate; border-spacing: 0; width: 100%; backgrou
 .grid td input[type=number] { width: 4.5em; }
 .grid td input.time { width: 4.6em; }
 .grid tr.brk td { color: var(--muted); }
-.grid tr.brk td:first-child { box-shadow: inset 3px 0 0 var(--break); }
-.grid tr.wrk td:first-child { box-shadow: inset 3px 0 0 var(--work); }
 .grid td.type span { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: .82rem; font-weight: 600; background: var(--work-bg); color: var(--work); }
 .grid tr.brk td.type span { background: var(--break-bg); color: var(--break); }
 .grid td.bill { text-align: center; cursor: pointer; font-weight: 700; }
@@ -286,7 +285,6 @@ table.grid { border-collapse: separate; border-spacing: 0; width: 100%; backgrou
 
 /* work-calendar meetings not logged yet: grey rows among the blocks */
 .grid tr.ghost td { color: var(--muted); font-style: italic; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); }
-.grid tr.ghost td:first-child { box-shadow: inset 3px 0 0 var(--line); }
 .grid tr.ghost.off td { opacity: .6; }
 .grid tr.ghost .tag { font-style: normal; font-size: .75rem; margin-left: 6px; padding: 0 5px; border: 1px solid var(--line); border-radius: 8px; }
 .grid tr.ghost .fill { min-height: 24px; padding: 1px 7px; font-size: .8rem; border: 1px dashed var(--line); color: var(--fg); font-style: normal; }
@@ -339,7 +337,6 @@ details.card summary small { color: var(--muted); font-weight: 400; }
 .grid td input.quiet[type=text] { width: 10em; text-align: left; }
 .grid td input.quiet.num[type=text] { width: 4.2em; text-align: right; }
 .grid td input.quiet:hover, .grid td input.quiet:focus { background: var(--card); border-color: var(--line); }
-.grid tr.set td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .badge { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: .74rem; font-weight: 600; background: var(--line2); color: var(--muted); margin-left: 6px; vertical-align: 1px; }
 .badge.holiday { background: var(--break-bg); color: var(--break); }
 .badge.set { background: var(--accent-bg); color: var(--accent); }
@@ -457,9 +454,8 @@ body.flash { animation: pomo-flash 1s ease-in-out; }
 .wgrid .col .dayhd, .wgrid .col .nothing { display: none; }   /* phone only */
 /* overlapping events share the column in lanes (week.js sets --lane / --lanes) */
 .wgrid .ev { left: calc(var(--lane, 0) * 100% / var(--lanes, 1) + 2px); right: auto; width: calc(var(--span, 1) * 100% / var(--lanes, 1) - 4px); }
-.wgrid .ev.short { white-space: nowrap; text-overflow: ellipsis; }
+.wgrid .ev.short { padding-top: 1px; padding-bottom: 1px; }
 .wgrid .ev.short > .t { display: none; }   /* the grid position shows the time; the title gets the one line */
-.wgrid .ev.short:hover, .wgrid .ev.short:focus-within { white-space: normal; }
 .wgrid .ev.short:hover > .t, .wgrid .ev.short:focus-within > .t { display: inline; }
 .wgrid .hours { position: relative; border-right: 1px solid var(--line2); }
 .wgrid .hours div { position: absolute; left: 0; right: 4px; text-align: right; font-size: .7rem; color: var(--faint); transform: translateY(-50%); }
@@ -485,6 +481,7 @@ body.flash { animation: pomo-flash 1s ease-in-out; }
 .addform label.wide { grid-column: 1 / -1; }
 .addform h3 { grid-column: 1 / -1; margin: 0; font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .addform button[type=submit] { grid-column: 1 / -1; justify-self: start; }
+.addform[hidden], .paste[hidden] { display: none; }   /* display: grid would override the hidden attribute */
 @media (max-width: 480px) { .addform button[type=submit] { justify-self: stretch; } }
 @media (max-width: 480px) {
   #summary .col-expected, #summary .col-extra40, #summary .col-days, #summary .col-equiv { display: none; }
@@ -521,7 +518,7 @@ body.flash { animation: pomo-flash 1s ease-in-out; }
   .wgrid .col .nothing { display: block; color: var(--faint); font-size: .8rem; padding: 2px 0 4px; }
   .ev { position: static; margin: 4px 0; height: auto !important; }   /* place() sets a duration height; a list row needs none */
   .wgrid .ev { width: auto; }
-  .wgrid .ev.short { white-space: normal; }
+  .wgrid .ev.short { padding-top: 3px; padding-bottom: 3px; }
   .wgrid .ev.short > .t { display: inline; }
   .stopline, .nowline { display: none; }
 }
@@ -624,7 +621,7 @@ body[data-page="day"] main, body[data-page="week"] main { max-width: 1240px; }
 .tl-hours { position: relative; }
 .tl-hours div { position: absolute; left: 0; right: 4px; font-size: .7rem; color: var(--faint); text-align: right; transform: translateY(-50%); }
 .tl-lane { position: relative; min-width: 0; border-left: 1px solid var(--line2); background-image: linear-gradient(var(--line2) 1px, transparent 1px); }
-.tl-lane .ev { left: 2px; right: 2px; min-height: 22px; padding: 2px 6px; }
+.tl-lane .ev { left: calc(var(--lane, 0) * 100% / var(--lanes, 1) + 2px); right: auto; width: calc(var(--span, 1) * 100% / var(--lanes, 1) - 4px); min-height: 22px; padding: 2px 6px; }
 .tl .ev.personal { background: var(--pers-bg); border-color: var(--pers); }
 /* phone: day.js renders one list sorted by start time instead of the lanes (2026-11-03) */
 .tl-list { display: flex; flex-direction: column; gap: 4px; }
@@ -649,13 +646,13 @@ body[data-page="day"] main, body[data-page="week"] main { max-width: 1240px; }
 .tl-lane.child .ev.personal, .tl .ev.duty, .legend .lg.duty::before { background: var(--child-bg); border-color: var(--child); }
 .tl .ev.duty { border-style: dashed; }
 .tl-lane-name.work { color: var(--meet); } .tl-lane-name.personal { color: var(--pers); } .tl-lane-name.family { color: var(--fam); } .tl-lane-name.child { color: var(--child); } .tl-lane-name.blocks { color: var(--amber); }
-.capacity { padding: 6px 12px; font-size: .85rem; border-left-width: 4px; }
+.capacity { padding: 6px 12px; font-size: .85rem; }
 .capacity .kw { white-space: nowrap; }   /* the colour word on the Day page; a long banner title still wraps */
 .wc-row { flex-wrap: wrap; }
 .wc-actions { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; }
 @media (max-width: 480px) { .wc-actions { flex-basis: 100%; justify-content: flex-end; } }
-.capacity.red { background: transparent; color: var(--fg); border-color: var(--line); border-left-color: var(--red); } .capacity.red strong { color: var(--red); }
-.capacity.amber { background: transparent; color: var(--fg); border-color: var(--line); border-left-color: var(--amber); } .capacity.amber strong { color: var(--amber); }
+.capacity.red { background: transparent; color: var(--fg); border: 1px solid var(--red); } .capacity.red strong { color: var(--red); }
+.capacity.amber { background: transparent; color: var(--fg); border: 1px solid var(--amber); } .capacity.amber strong { color: var(--amber); }
 .row-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .file-btn { cursor: pointer; display: inline-flex; align-items: center; }
 

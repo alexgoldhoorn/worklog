@@ -143,6 +143,7 @@
       if (phone) evs.sort((a, b) => hm(a.start) - hm(b.start) || hm(a.end) - hm(b.end));
       let nowShown = !(phone && d.is_today);
       const nowRow = () => { nowShown = true; return el("div", "tl-now", `now ${now}`); };
+      const placed = {};   // laneId -> [{s, e, node}]: overlapping boxes in a lane sit side by side (wl.lanes)
       for (const ev of evs) {
         const laneId = laneOf(ev);
         const s = Math.max(H0, hm(ev.start)), e = Math.min(H1, Math.max(hm(ev.end), s + 0.5));
@@ -154,6 +155,7 @@
           box.style.top = (s - H0) * PX + "px";
           box.style.height = Math.max(22, (e - s) * PX - 2) + "px";
           box.style.setProperty("--h", box.style.height);   // hover/focus grows a short box to show its buttons (style.css)
+          (placed[laneId] ||= []).push({ s, e: Math.max(e, s + 24 / PX), node: box });
         }
         box.title = `${ev.start}–${ev.end} ${ev.title}` + (ev.source ? ` · ${ev.source}` : "") + (ev.creator_name ? ` · created by ${ev.creator_name}` : "");
         let label = phone ? `${ev.start}–${ev.end} ${ev.title}` : `${ev.start} ${ev.title}`;
@@ -233,6 +235,7 @@
         }
         (phone ? list : lanes[laneId]).appendChild(box);
       }
+      for (const items of Object.values(placed)) wl.lanes(items);
       if (!nowShown) list.appendChild(nowRow());
       if (phone && !evs.length) list.appendChild(el("p", "hint", "Nothing on the calendars for this day."));
     }

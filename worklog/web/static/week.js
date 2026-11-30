@@ -111,41 +111,13 @@
       }
       for (const b of data.blocks.filter((b) => b.date === d && b.state !== "rejected")) items.push([b.start, b.end, block(b)]);
       items.sort((a, b) => hm(a[0]) - hm(b[0]) || hm(b[1] || b[0]) - hm(a[1] || a[0]));
-      lanes(items);
+      // a short item is drawn at least ~20 px tall, so it takes that much room in the lanes
+      wl.lanes(items.map(([st, en, node]) => ({ s: hm(st), e: Math.max(hm(en || st), hm(st) + 20 / PX), node })));
       for (const [, , node] of items) col.appendChild(node);
       if (!items.length) { const n = document.createElement("div"); n.className = "nothing"; n.textContent = "nothing on the calendars"; col.appendChild(n); }
       grid.appendChild(col);
     }
     $("#week").replaceChildren(grid);
-  }
-
-  // Overlapping events side by side: each cluster of events that overlap (directly or through
-  // another) splits the column into as many lanes as it needs; each event takes the first free lane.
-  // items are [start, end, node] sorted by start; the lane goes to CSS as --lane / --lanes.
-  function lanes(items) {
-    const endOf = (it) => Math.max(hm(it[1] || it[0]), hm(it[0]) + 20 / PX);   // a short item is drawn at least ~20 px tall
-    let cluster = [], laneEnds = [], clusterEnd = -1;
-    // an event also widens into the lanes to its right that are free for its whole time (--span)
-    const flush = () => {
-      const n = laneEnds.length;
-      for (const [it, lane] of cluster) {
-        const s = hm(it[0]), e = endOf(it);
-        let span = 1;
-        while (lane + span < n && !cluster.some(([o, l]) => l === lane + span && hm(o[0]) < e && endOf(o) > s)) span++;
-        it[2].style.setProperty("--lane", lane); it[2].style.setProperty("--lanes", n); it[2].style.setProperty("--span", span);
-      }
-      cluster = []; laneEnds = [];
-    };
-    for (const it of items) {
-      const s = hm(it[0]);
-      if (s >= clusterEnd) flush();
-      let lane = laneEnds.findIndex((e) => e <= s);
-      if (lane < 0) { lane = laneEnds.length; laneEnds.push(0); }
-      laneEnds[lane] = endOf(it);
-      clusterEnd = Math.max(clusterEnd, endOf(it));
-      cluster.push([it, lane]);
-    }
-    flush();
   }
 
   // "edit" on a meeting or calendar event: the shared dialog (eventedit.js); the week shows it after the next sync
@@ -176,7 +148,7 @@
     const bottom = Math.min(max, Math.max(top + 18, (hm(e || s) - H0) * PX - 2));
     el.style.top = top + "px"; el.style.height = (bottom - top) + "px"; el.style.setProperty("--h", el.style.height);
     // room for one line only: CSS hides the times so the title gets it
-    el.classList.toggle("short", bottom - top < 32);
+    el.classList.toggle("short", bottom - top < 44);
   }
 
   function block(b) {

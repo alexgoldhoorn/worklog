@@ -262,6 +262,33 @@
   }
   document.addEventListener("DOMContentLoaded", () => { if (queue.waiting()) queue.flush(); });
 
+  // Overlapping timeline boxes side by side. items: [{s, e, node}] in hours (e > s). Each cluster of
+  // boxes that overlap (directly or through another) splits its column into lanes; a box takes the
+  // first free lane and widens into the lanes to its right that are free for its whole time.
+  // The result goes to CSS as --lane, --lanes and --span (Week grid and Day timeline).
+  function lanes(items) {
+    const sorted = [...items].sort((a, b) => a.s - b.s || b.e - a.e);
+    let cluster = [], laneEnds = [], clusterEnd = -Infinity;
+    const flush = () => {
+      const n = laneEnds.length;
+      for (const it of cluster) {
+        let span = 1;
+        while (it.lane + span < n && !cluster.some((o) => o.lane === it.lane + span && o.s < it.e && o.e > it.s)) span++;
+        it.node.style.setProperty("--lane", it.lane); it.node.style.setProperty("--lanes", n); it.node.style.setProperty("--span", span);
+      }
+      cluster = []; laneEnds = [];
+    };
+    for (const it of sorted) {
+      if (it.s >= clusterEnd) flush();
+      let lane = laneEnds.findIndex((end) => end <= it.s);
+      if (lane < 0) { lane = laneEnds.length; laneEnds.push(0); }
+      laneEnds[lane] = it.e;
+      clusterEnd = Math.max(clusterEnd, it.e);
+      cluster.push({ ...it, lane });
+    }
+    flush();
+  }
+
   window.wl = { call, pad, isoDate, serverNow, serverAt, atString, syncClock, ensureClock, today, nowHHMM, minutesSince, addDays, dayLabel, TIME_MSG, normTime, isTime, parseNum, bindTimes, sequence, esc, locked, store,
-    currency, setCurrency, loadCurrency, cachedStatus, cacheStatus, net, renderOffline, queue, newId, showView };
+    currency, setCurrency, loadCurrency, cachedStatus, cacheStatus, net, renderOffline, queue, newId, showView, lanes };
 })();
