@@ -218,10 +218,24 @@ ScrollView {
         }, e => setMessage(qsTr("Error: %1").arg(e)))
     }
 
-    Component.onCompleted: { reload(); loadLists() }
+    // Main builds this page on its first visit, so nothing is fetched at start-up. A server change while
+    // the page is hidden is fetched when it shows again.
+    property bool stale: false
+    function refresh() {
+        page.stale = false
+        page.reload()
+        page.loadLists()
+    }
+    Component.onCompleted: refresh()
+    onVisibleChanged: if (visible && stale) refresh()
     Connections {
         target: Api
-        function onServerChanged() { page.reload(); page.loadLists() }
+        function onServerChanged() {
+            if (page.visible)
+                page.refresh()
+            else
+                page.stale = true
+        }
     }
 
     property bool confirmingUnlock: false

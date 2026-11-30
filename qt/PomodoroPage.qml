@@ -263,7 +263,12 @@ ScrollView {
             showCard(st.phase === "awaiting_break" ? "work_end" : "break_end")
     }
     // Api refreshes the shared status itself (after mutations, on a new server, every 30 s)
-    Timer { interval: 1000; running: true; repeat: true; onTriggered: page.tick() }
+    // The 1 s tick runs while an interval counts down (on any tab: it ends the interval) and while the
+    // page shows (the log line's minutes); a hidden, idle or paused Pomodoro wakes nothing.
+    readonly property bool ticking: isCounting(st) && st.pausedLeft === null
+    onTickingChanged: nowMs = Date.now()   // the countdown starts from now, not from the last tick
+    onVisibleChanged: if (visible) tick()
+    Timer { interval: 1000; running: page.ticking || page.visible; repeat: true; onTriggered: page.tick() }
     Timer { id: flashTimer; interval: 2400; onTriggered: page.flashing = false }
 
     SoundEffect {

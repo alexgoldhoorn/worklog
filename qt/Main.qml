@@ -401,6 +401,24 @@ ApplicationWindow {
         }
     }
 
+    // The Find screen in its add ("I know when") or find mode; it is built here when this is its first use.
+    function openFind(mode) {
+        findSlot.active = true
+        if (findSlot.item)
+            (findSlot.item as FindPage).mode = mode
+        window.current = window.navFind
+    }
+
+    // a screen of the StackLayout that is not built until it is first shown (start-up builds four screens
+    // less, and none of their first requests go out); once built it stays, with what was typed in it
+    component LazyPage: Loader {
+        id: lazy
+        active: false
+        readonly property bool isCurrent: StackLayout.isCurrentItem
+        onIsCurrentChanged: if (lazy.isCurrent) lazy.active = true
+        Component.onCompleted: if (lazy.isCurrent) lazy.active = true
+    }
+
     // one of the bottom buttons: an icon and a label under a marker that shows where you are
     component NavButton: AbstractButton {
         id: nav
@@ -553,20 +571,11 @@ ApplicationWindow {
             TodayPage { id: todayScreen }
             PlannerPage {
                 id: plannerScreen
-                onAddRequested: {
-                    findPage.mode = "add"
-                    window.current = window.navFind
-                }
-                onFindRequested: {
-                    findPage.mode = "find"
-                    window.current = window.navFind
-                }
+                onAddRequested: window.openFind("add")
+                onFindRequested: window.openFind("find")
             }
             WeekPage {
-                onAddToCalendar: {
-                    findPage.mode = "add"
-                    window.current = window.navFind
-                }
+                onAddToCalendar: window.openFind("add")
             }
             PomodoroPage {
                 onAttention: {
@@ -574,10 +583,11 @@ ApplicationWindow {
                     window.alert(0)   // flash the taskbar entry until the window is activated
                 }
             }
-            ReportsPage {}
-            ExpectedPage {}
-            FindPage { id: findPage }
-            SettingsPage {}
+            // the screens of the More menu are built on their first visit and then kept
+            LazyPage { sourceComponent: ReportsPage {} }
+            LazyPage { sourceComponent: ExpectedPage {} }
+            LazyPage { id: findSlot; objectName: "findSlot"; sourceComponent: FindPage {} }
+            LazyPage { sourceComponent: SettingsPage {} }
         }
     }
 
