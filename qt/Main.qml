@@ -112,8 +112,8 @@ ApplicationWindow {
     // Android: the activity resizes for the keyboard (adjustResize), so the pages already end above it. The
     // tab bar steps aside while it is up, which gives the fields its room, and the focused field is scrolled
     // into view (a page's own Flickable; dialogs do it themselves).
-    readonly property bool keyboardUp: Qt.platform.os === "android" && Qt.inputMethod.visible
     // qmllint disable missing-property
+    readonly property bool keyboardUp: Qt.platform.os === "android" && Qt.inputMethod.visible
     function revealFocus() {
         const item = window.activeFocusItem
         if (!item || window.inOverlay(item))
@@ -533,9 +533,12 @@ ApplicationWindow {
         width: Math.min(parent ? parent.width - 32 : 320, 400)
         standardButtons: Dialog.Yes | Dialog.Cancel
         Material.accent: Api.accent
-        contentItem: Label {
-            text: qsTr("The %n action(s) that could not be sent yet are thrown away and never reach the server.", "", Api.queue.length)
-            wrapMode: Text.Wrap
+        contentItem: ScrollBody {
+            Label {
+                text: qsTr("The %n action(s) that could not be sent yet are thrown away and never reach the server.", "", Api.queue.length)
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
         }
         onAccepted: Api.dropQueue("")
     }

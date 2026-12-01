@@ -36,6 +36,20 @@ TestCase {
         return w
     }
 
+    // a wrapping Label as a dialog's contentItem made its implicitHeight depend on itself: a ScrollBody does not
+    function test_main_window_has_no_binding_loops() {
+        failOnWarning(/Binding loop/)
+        const w = newMain()
+        waitForRendering(w.contentItem)
+        for (const width of [320, 900]) {
+            w.width = width
+            for (const i of [w.navTimer, w.navWeek]) {
+                w.current = i
+                wait(100)
+            }
+        }
+    }
+
     // a day shaped like the /api/day answer, as far as these helpers read it
     readonly property var day: ({
         date: "2026-03-02", is_today: true, now: "10:00",

@@ -766,9 +766,9 @@ ScrollView {
                         id: nowRow
                         RowLayout {
                             spacing: 8
-                            Rectangle { height: 2; color: Api.errorColor; Layout.fillWidth: true }
+                            Rectangle { implicitHeight: 2; color: Api.errorColor; Layout.fillWidth: true }
                             Label { text: qsTr("now %1").arg(tl.modelData.now); color: Api.errorColor; font.pixelSize: Api.fs(12); font.weight: Font.DemiBold }
-                            Rectangle { height: 2; color: Api.errorColor; Layout.fillWidth: true }
+                            Rectangle { implicitHeight: 2; color: Api.errorColor; Layout.fillWidth: true }
                         }
                     }
                     Component {

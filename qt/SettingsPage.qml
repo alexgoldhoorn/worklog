@@ -926,11 +926,14 @@ ScrollView {
         width: Math.min(parent ? parent.width - 32 : 320, 400)
         standardButtons: Dialog.Yes | Dialog.Cancel
         Material.accent: Api.accent
-        contentItem: Label {
-            text: Api.queue.length > 0
-                  ? qsTr("The saved user and password are forgotten. The %n action(s) still waiting to be sent are discarded.", "", Api.queue.length)
-                  : qsTr("The saved user and password are forgotten.")
-            wrapMode: Text.Wrap
+        contentItem: ScrollBody {
+            Label {
+                text: Api.queue.length > 0
+                      ? qsTr("The saved user and password are forgotten. The %n action(s) still waiting to be sent are discarded.", "", Api.queue.length)
+                      : qsTr("The saved user and password are forgotten.")
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
         }
         onAccepted: page.signOut()
     }

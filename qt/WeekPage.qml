@@ -974,9 +974,12 @@ ScrollView {
         width: Math.min(parent ? parent.width - 32 : 320, 400)
         standardButtons: Dialog.Yes | Dialog.Cancel
         Material.accent: Api.accent
-        contentItem: Label {
-            text: qsTr("It is taken off the calendar on the next sync. Undo puts it back to proposed.")
-            wrapMode: Text.Wrap
+        contentItem: ScrollBody {
+            Label {
+                text: qsTr("It is taken off the calendar on the next sync. Undo puts it back to proposed.")
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
         }
         onAccepted: { const id = page.confirmId; page.confirmId = -1; page.decide(id, "reject") }
         onRejected: page.confirmId = -1
