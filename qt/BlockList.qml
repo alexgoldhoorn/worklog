@@ -98,6 +98,15 @@ ColumnLayout {
         return fields
     }
 
+    // an arrow of a gap row points at the block that takes the gap's time: ↑ the block above ends later,
+    // ↓ the block below starts earlier
+    function stretch(gap, down) {
+        if (down)
+            root.stretchRequested(gap.next, root.stretchFields(gap, false))
+        else
+            root.stretchRequested(gap.prev, root.stretchFields(gap, true))
+    }
+
     spacing: 0
     Layout.fillWidth: true
     // no room for a row on one line (a narrow phone, or large text): the times stack, the duration moves
@@ -179,18 +188,18 @@ ColumnLayout {
                     Layout.fillWidth: true
                 }
                 AppIconButton {
-                    text: "↓"
-                    font.pixelSize: Api.fs(18)
-                    ink: Api.muted
-                    name: row.gap ? qsTr("Extend the previous block to %1").arg(row.modelData.end) : ""
-                    onClicked: root.stretchRequested(row.modelData.prev, root.stretchFields(row.modelData, true))
-                }
-                AppIconButton {
                     text: "↑"
                     font.pixelSize: Api.fs(18)
                     ink: Api.muted
-                    name: row.gap ? qsTr("Start the next block at %1").arg(row.modelData.start) : ""
-                    onClicked: root.stretchRequested(row.modelData.next, root.stretchFields(row.modelData, false))
+                    name: row.gap ? qsTr("Add the gap to the block above: it ends at %1").arg(row.modelData.end) : ""
+                    onClicked: root.stretch(row.modelData, false)
+                }
+                AppIconButton {
+                    text: "↓"
+                    font.pixelSize: Api.fs(18)
+                    ink: Api.muted
+                    name: row.gap ? qsTr("Add the gap to the block below: it starts at %1").arg(row.modelData.start) : ""
+                    onClicked: root.stretch(row.modelData, true)
                 }
                 AppButton {
                     text: qsTr("+ work")

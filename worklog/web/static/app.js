@@ -473,17 +473,18 @@ function gapRow(start, end, prev, next) {
   const brk = el("button", { type: "button", class: "small ghost fill", text: "+ break", "aria-label": `Fill ${start}–${end} as a break` });
   work.addEventListener("click", () => fill([work, brk], timer.pending.type || undefined));
   brk.addEventListener("click", () => fill([work, brk], pauseType() || undefined));
-  // or close it by moving one edge of a neighbour; a block still running gets require_open, as every edit of it
-  const ext = el("button", { type: "button", class: "small ghost fill", text: `↓ to ${end}`, title: `Extend the previous block to ${end}`,
+  // or close it by moving one edge of a neighbour: the arrow points at the block that takes the time.
+  // A block still running gets require_open, as every edit of it
+  const up = el("button", { type: "button", class: "small ghost fill", text: "↑ above", title: `Add the gap to the block above: it ends at ${end}`,
     "aria-label": `Extend ${blockLabel(prev)} to ${end}` });
-  const pull = el("button", { type: "button", class: "small ghost fill", text: `↑ from ${start}`, title: `Start the next block at ${start}`,
+  const down = el("button", { type: "button", class: "small ghost fill", text: "↓ below", title: `Add the gap to the block below: it starts at ${start}`,
     "aria-label": `Start ${blockLabel(next)} at ${start}` });
-  const stretch = (b, fields) => wl.locked([ext, pull, work, brk], () => mutate(() => api("PUT", `/api/blocks/${b.id}`, fields)));
-  ext.addEventListener("click", () => stretch(prev, { end }));
-  pull.addEventListener("click", () => stretch(next, next.end ? { start } : { start, require_open: true }));
+  const stretch = (b, fields) => wl.locked([up, down, work, brk], () => mutate(() => api("PUT", `/api/blocks/${b.id}`, fields)));
+  up.addEventListener("click", () => stretch(prev, { end }));
+  down.addEventListener("click", () => stretch(next, next.end ? { start } : { start, require_open: true }));
   return el("tr", { class: "gap" },
     el("td", { text: start, class: "muted" }), el("td", { text: end, class: "muted" }),
-    el("td", { colspan: 4, class: "muted" }, `gap ${fmtHM((h2 * 60 + m2) - (h1 * 60 + m1))} · `, ext, pull, " · fill as ", work, brk),
+    el("td", { colspan: 4, class: "muted" }, `gap ${fmtHM((h2 * 60 + m2) - (h1 * 60 + m1))} · `, "add to ", up, down, " · fill as ", work, brk),
     el("td", { colspan: 2 }));
 }
 

@@ -321,6 +321,12 @@ TestCase {
         compare(list.items[1].next.id, 2)
         compare(list.stretchFields(list.items[1], true), { end: "11:00" })
         compare(list.stretchFields(list.items[1], false), { start: "10:00" })
+        // the arrow points at the block that takes the time: ↓ the block below starts earlier, ↑ the one above ends later
+        let asked = []
+        list.stretchRequested.connect((b, fields) => asked.push([b.id, fields]))
+        list.stretch(list.items[1], true)
+        list.stretch(list.items[1], false)
+        compare(asked, [[2, { start: "10:00" }], [1, { end: "11:00" }]])
     }
 
     function test_list_gap_neighbours() {

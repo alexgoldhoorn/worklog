@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 
 // The one icon-only button: a single glyph, always with an accessible name (and the same text as a tooltip).
-// The glyph set is fixed: ‹ › step, ⋮ more, ✓ approve, ✗ reject, × delete, ✎ edit, ↺ reset, ↓ ↑ stretch a block over a gap. Api.hit square (40, on Android 48).
+// The glyph set is fixed: ‹ › step, ⋮ more, ✓ approve, ✗ reject, × delete, ✎ edit, ↺ reset, ↑ ↓ give a gap to the block above or below. Api.hit square (40, on Android 48).
 // Set `name` (what a screen reader says); `text` is the glyph.
 ToolButton {
     id: btn
