@@ -19,6 +19,17 @@ TestCase {
     function initTestCase() {
         Api.serverUrl = testServer
         Api.username = ""
+        // the type shortcuts need a type chip: don't count on a work block left by the other tests
+        // (just after midnight there is none)
+        const r = { done: false, types: [] }
+        Api.request("GET", "/api/chips", undefined, d => { r.done = true; r.types = d.types }, () => { r.done = true })
+        tryVerify(() => r.done, 5000)
+        if (!r.types.length) {
+            r.done = false
+            Api.request("POST", "/api/blocks", { date: Api.addDays(Api.today(), -40), start: "09:00", end: "10:00", type: "dev" },
+                        () => { r.done = true }, () => { r.done = true })
+            tryVerify(() => r.done, 5000)
+        }
     }
 
     function page(comp) {

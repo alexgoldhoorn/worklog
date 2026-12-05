@@ -61,12 +61,13 @@ TestCase {
     }
 
     function test_queue_is_replayed_when_the_server_answers() {
+        if (Api.nowHHMM() <= "00:30")
+            skip("needs a clock after 00:30: the backdated taps would land on yesterday")
         Api.serverUrl = dead
         act("/api/start", { project: "replay", type: "dev" })
         act("/api/pause", { type: "eat" })
         // tapped 20 and 10 minutes ago (a block of zero minutes would be dropped by the server)
         const ago = min => { const d = Api.now(); d.setMinutes(d.getMinutes() - min); return Api.isoDate(d) + "T" + Api.pad(d.getHours()) + ":" + Api.pad(d.getMinutes()) }
-        verify(Api.nowHHMM() > "00:30", "needs a clock after 00:30")
         Api.queue[0].body.at = ago(20)
         Api.queue[1].body.at = ago(10)
         Api.serverUrl = testServer
