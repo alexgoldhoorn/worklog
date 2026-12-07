@@ -52,12 +52,24 @@ def _event_fields(body: dict) -> tuple[str, str, str]:
     return d, start, title
 
 
+def _holidays_fallback(c: Ctx) -> str | None:
+    """The holidays cache the host tools read (balance.inputs.HOLIDAYS_CACHE) when WORKLOG_HOLIDAYS
+    is absent, so the Day page drops the school run on a holiday as the host's agenda does.
+    `WORKLOG_HOLIDAYS=` (empty) still means no holidays, and a missing default file changes nothing."""
+    if c.settings.holidays_path or "WORKLOG_HOLIDAYS" in os.environ:
+        return None
+    from balance import inputs as binputs
+    return binputs.HOLIDAYS_CACHE if os.path.isfile(binputs.HOLIDAYS_CACHE) else None
+
+
 def _day_ctx(request: Request, c: Ctx, conn, d: _date) -> Context:
     c.auto_close()
+    fallback = _holidays_fallback(c)
+    path = fallback or c.settings.holidays_path
     return Context(date=d, now=c.now, state_dir=_state_dir(request), balance_conn=conn,
-                   plan_path=c.settings.plan_path, holidays=holidays.school_holidays(c.settings.holidays_path),
+                   plan_path=c.settings.plan_path, holidays=holidays.school_holidays(path),
                    rules=rules.load(), worklog_status=_status(c), balance_settings=bdb.get_settings(conn),
-                   client_holidays=c.holidays)
+                   client_holidays=holidays.client_holidays(fallback) if fallback else c.holidays)
 
 
 @router.get("")
@@ -152,7 +164,7 @@ def post_slots(request: Request, body: dict = Body(...), c: Ctx = Depends(worklo
         ctx = _day_ctx(request, c, conn, c.today)
         days = model.build_days(ctx, dates)
         found = _slots.find(item, days, ctx.balance_settings, ctx.rules, c.today.isoformat(),
-                            now=c.now.strftime("%H:%M"), client_holidays=c.holidays)
+                            now=c.now.strftime("%H:%M"), client_holidays=ctx.client_holidays)
         return {"slots": [s.as_dict() for s in found],
                 "days": {d: {"unknown": days[d]["mirror"]["unknown"], "work_day": days[d]["work_day"]} for d in dates}}
     finally:

@@ -11,7 +11,7 @@ everything else is optional and switches a feature on.
 | `TZ` | `UTC` | Local time for "today", reports and calendar conversion. |
 | `WORKLOG_AUTH_USER`, `WORKLOG_AUTH_PASSWORD_HASH` | unset | Both set: HTTP Basic on everything but `/healthz`. Hash with `python -m worklog.auth`. Only one set: the server refuses to start; neither: no login, WARNING logged. |
 | `WORKLOG_CALENDAR_DB` | unset | Read-only work-calendar database for meeting proposals (schema below). |
-| `WORKLOG_HOLIDAYS` | unset | Holidays cache JSON (format below); holidays get 0 expected hours. |
+| `WORKLOG_HOLIDAYS` | unset | Holidays cache JSON (format below); holidays get 0 expected hours. When the variable is absent, the Day and Week pages still read the host tools' default (`holidays_cache.json` under `WORKLOG_STATE_ROOT`) if it exists; set it empty to turn holidays off. |
 | `WORKLOG_HOLIDAY_SKIP_SCOPES` | empty | Comma-separated holiday scopes that are *not* days off for work (e.g. `town` when your client follows the city's calendar). |
 | `WORKLOG_SENTRY_DSN` | unset | Report unhandled exceptions to Sentry or a compatible server. |
 | `WORKLOG_SENTRY_SERVER_NAME` | unset | Label for reported events (default: the hostname). |
