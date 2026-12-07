@@ -256,6 +256,32 @@ def post_edit(request: Request, body: dict = Body(...)):
         conn.close()
 
 
+@router.post("/delete")
+def post_delete(request: Request, body: dict = Body(...)):
+    """Delete one event as the page showed it: date, start, title. `kind` work drops the row from
+    the work-calendar mirror only (Outlook stays as it is); `kind` personal deletes the Google
+    event found by `uid`, one occurrence of a recurring series, never the series."""
+    kind = body.get("kind")
+    if kind not in ("work", "personal"):
+        raise ApiError("kind must be work or personal")
+    d, start, title = _event_fields(body)
+    conn = _bconn(request)
+    flag = _flag_dir(request)
+    try:
+        if kind == "work":
+            return {"queued": bdb.enqueue(conn, "mirror_delete", {"date": d, "start": start, "title": title},
+                                          f"Work calendar: delete {d} {start} {title}", flag_dir=flag)}
+        uid = text(body.get("uid"), "uid")
+        if not uid:
+            raise ApiError("uid required to delete a calendar event")
+        h = rules.household(rules.load())
+        payload = {"calendar": text(body.get("calendar"), "calendar") or h["calendars"]["personal"], "uid": uid,
+                   "orig_date": d, "orig_start": start, "orig_title": title}
+        return {"queued": bdb.enqueue(conn, "gcal_delete", payload, f"Delete {d} {start} {title}", flag_dir=flag)}
+    finally:
+        conn.close()
+
+
 @router.post("/find")
 def post_find(request: Request, body: dict = Body(...)):
     item = _item(body)

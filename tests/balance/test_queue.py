@@ -252,6 +252,55 @@ def test_mirror_edit_moves_and_renames_the_row_keeping_status_and_note(tmp_path)
                         "date": "2026-11-07", "start": "10:00", "end": "10:30", "title": "call bob@corp.com"}, env)
 
 
+def test_mirror_delete_drops_only_that_row_or_fails_visibly(tmp_path):
+    from balance import queue_handlers as qh
+    env = {"WORK_CALENDAR_DB": _mirror_db(tmp_path)}
+    qh.mirror_add({"date": "2026-11-06", "start": "16:00", "end": "16:30", "title": "Stand-up"}, env)
+    qh.mirror_delete({"date": "2026-11-06", "start": "14:00", "title": "Go/no-go prep"}, env)
+    c = sqlite3.connect(env["WORK_CALENDAR_DB"])
+    assert c.execute("SELECT start, title FROM events").fetchall() == [("16:00", "Stand-up")]
+    with pytest.raises(LookupError):
+        qh.mirror_delete({"date": "2026-11-06", "start": "14:00", "title": "Go/no-go prep"}, env)
+
+
+def test_gcal_delete_removes_one_occurrence_of_a_recurring_event(monkeypatch):
+    from balance import queue_handlers as qh, sync
+    calls = []
+
+    def api(method, path, params=None, body=None):
+        calls.append((method, path, params, body))
+        if method == "GET" and path.endswith("/events"):
+            return {"items": [{"id": "master1", "recurrence": ["RRULE:FREQ=WEEKLY"], "status": "confirmed"}]}
+        if method == "GET" and path.endswith("/events/master1/instances"):
+            return {"items": [{"id": "master1_20261104T160000Z", "start": {"dateTime": "2026-11-04T17:00:00+01:00"}, "status": "confirmed"}]}
+        return {}
+
+    monkeypatch.setattr(sync, "_gapi", api)
+    monkeypatch.setattr(sync, "resolve_calendar", lambda name: ("fam@cal", False))
+    qh.gcal_delete({"calendar": "Family", "uid": "swim@google.com", "orig_date": "2026-11-04", "orig_start": "17:00"}, {})
+    deleted = [c for c in calls if c[0] == "DELETE"]
+    assert len(deleted) == 1 and deleted[0][1].endswith("/events/master1_20261104T160000Z")
+
+
+def test_gcal_delete_of_a_single_event_and_of_a_gone_one(monkeypatch):
+    from balance import queue_handlers as qh, sync
+    calls = []
+
+    def api(method, path, params=None, body=None):
+        calls.append((method, path))
+        if method == "GET":
+            return {"items": [{"id": "ev9"}]} if params.get("iCalUID") == "known@google.com" else {"items": []}
+        return {}
+
+    monkeypatch.setattr(sync, "_gapi", api)
+    monkeypatch.setattr(sync, "resolve_calendar", lambda name: ("fam@cal", False))
+    qh.gcal_delete({"calendar": "Family", "uid": "known@google.com", "orig_date": "2026-11-06", "orig_start": "15:00"}, {})
+    assert calls[-1][0] == "DELETE" and calls[-1][1].endswith("/events/ev9")
+    with pytest.raises(LookupError):
+        qh.gcal_delete({"calendar": "Family", "uid": "gone@google.com", "orig_date": "2026-11-06", "orig_start": "15:00"}, {})
+    assert "gcal_delete" in HANDLERS and "mirror_delete" in HANDLERS
+
+
 def test_mirror_edit_refuses_to_land_on_another_row(tmp_path):
     from balance import queue_handlers as qh
     env = {"WORK_CALENDAR_DB": _mirror_db(tmp_path)}

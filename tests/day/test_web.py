@@ -322,6 +322,8 @@ _GOOD = {
                       "date": "2026-11-05", "start": "13:00", "end": "14:00", "writes": ["block"]},
     "/api/day/find": {"item": {"title": "x", "minutes": 30}},
     "/api/day/workcal/add": {"events": [{"date": "2026-11-05", "start": "10:00", "end": "11:00", "title": "Meet"}]},
+    "/api/day/delete": {"kind": "personal", "uid": "x@google.com", "calendar": "Personal",
+                        "date": "2026-11-05", "start": "10:00", "title": "Meet"},
     "/api/balance/blocks": {"date": "2026-11-05", "start": "10:00", "end": "11:00", "title": "x", "kind": "other"},
 }
 
@@ -371,6 +373,30 @@ def test_edit_personal_event_queues_gcal_update_with_a_rename(weekclient):
     q = weekclient.post("/api/day/edit", json={**body, "title": "Dinner"}).json()["queued"]
     assert "summary" not in q["payload"]
     assert weekclient.post("/api/day/edit", json={**body, "uid": ""}).status_code == 400
+
+
+def test_delete_work_meeting_queues_mirror_delete_and_hides_it_at_once(weekclient):
+    day = weekclient.get("/api/day?date=2026-11-03").json()
+    m = next(e for e in day["timeline"] if e["layer"] == "work")
+    body = {"kind": "work", "date": "2026-11-03", "start": m["start"], "title": m["title"]}
+    q = weekclient.post("/api/day/delete", json=body).json()["queued"]
+    assert q["kind"] == "mirror_delete" and q["payload"] == {"date": "2026-11-03", "start": m["start"], "title": m["title"]}
+    work = [(e["start"], e["title"]) for e in weekclient.get("/api/day?date=2026-11-03").json()["timeline"] if e["layer"] == "work"]
+    assert (m["start"], m["title"]) not in work
+    assert weekclient.post("/api/day/delete", json={**body, "start": "9"}).status_code == 400
+    assert weekclient.post("/api/day/delete", json={**body, "kind": "duty"}).status_code == 400
+
+
+def test_delete_personal_event_queues_gcal_delete_and_hides_it_at_once(weekclient):
+    body = {"kind": "personal", "uid": "din@google.com", "calendar": "Personal",
+            "date": "2026-11-03", "start": "20:00", "title": "Dinner"}
+    before = [e for e in weekclient.get("/api/day?date=2026-11-03").json()["timeline"] if e.get("uid") == "din@google.com"]
+    assert before
+    q = weekclient.post("/api/day/delete", json=body).json()["queued"]
+    assert q["kind"] == "gcal_delete" and q["payload"]["orig_start"] == "20:00" and q["payload"]["uid"] == "din@google.com"
+    after = [e for e in weekclient.get("/api/day?date=2026-11-03").json()["timeline"] if e.get("uid") == "din@google.com"]
+    assert not after
+    assert weekclient.post("/api/day/delete", json={**body, "uid": ""}).status_code == 400
 
 
 def test_owners_name_whose_each_family_event_is_for_the_week(weekclient):

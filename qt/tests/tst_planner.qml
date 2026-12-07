@@ -81,6 +81,20 @@ TestCase {
         const b = d.editBody(pers, "2026-03-02", "12:00", "12:30", "Dentist")
         compare(b.uid, "u1")
         compare(b.calendar, "Family")
+        // delete: the event as shown, uid and calendar only for a Google event (eventedit.js)
+        compare(JSON.stringify(d.deleteBody(work)),
+                JSON.stringify({ kind: "work", date: "2026-03-02", start: "09:00", title: "Standup" }))
+        const del = d.deleteBody(pers)
+        compare(del.uid, "u1")
+        compare(del.calendar, "Family")
+        compare(del.start, "12:00")
+        // the first Delete tap only arms it and says what goes
+        d.ev = work
+        d.armed = false
+        d.remove()
+        verify(d.armed)
+        verify(d.problem.indexOf("Outlook") >= 0)
+        verify(!d.busy)
     }
 
     function test_edit_links_and_family_owner_label() {

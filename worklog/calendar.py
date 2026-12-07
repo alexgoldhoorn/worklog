@@ -56,14 +56,16 @@ def _queued(queue_db_path, date):
     """(adds, annotations) for one day from the balance store's write queue that the host has not
     applied to the work calendar yet: the Day page's "work" adds and pasted rows (mirror_add,
     mirror_bulk_add), its cancel/un-cancel (mirror_annotate) and a move/rename (mirror_edit: a `drop`
-    note for the old slot plus an add for the new one). Read-only, best effort."""
+    note for the old slot plus an add for the new one) or a delete (mirror_delete: a `drop` note).
+    Read-only, best effort."""
     if not queue_db_path or not os.path.isfile(queue_db_path):
         return [], []
     try:
         conn = sqlite3.connect(f"file:{queue_db_path}?mode=ro", uri=True)
         try:
             rows = conn.execute("SELECT kind, payload FROM queue WHERE status = 'pending' AND kind IN"
-                                " ('mirror_add', 'mirror_bulk_add', 'mirror_annotate', 'mirror_edit') ORDER BY id").fetchall()
+                                " ('mirror_add', 'mirror_bulk_add', 'mirror_annotate', 'mirror_edit', 'mirror_delete')"
+                                " ORDER BY id").fetchall()
         finally:
             conn.close()
     except (sqlite3.Error, OSError):
@@ -83,6 +85,10 @@ def _queued(queue_db_path, date):
                 notes.append({"drop": True, "start": p.get("orig_start"), "title": p.get("orig_title")})
             if p.get("date") == date and p.get("start") and (p.get("title") or "").strip():
                 adds.append((p["start"], p.get("end"), p["title"].strip(), None))
+            continue
+        if kind == "mirror_delete":
+            if p.get("date") == date:
+                notes.append({"drop": True, "start": p.get("start"), "title": p.get("title")})
             continue
         for ev in (p.get("events") or []) if kind == "mirror_bulk_add" else [p]:
             if ev.get("date") == date and ev.get("start") and (ev.get("title") or "").strip():

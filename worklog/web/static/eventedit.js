@@ -1,6 +1,6 @@
-/* Edit one calendar event (Day and Week pages): date, start, end and title in one dialog.
-   wl.editEvent({kind, date, start, end, title, uid, calendar}) resolves to the /api/day/edit answer,
-   or null when the dialog is cancelled. kind "work" edits the work-calendar mirror only (Outlook stays
+/* Edit or delete one calendar event (Day and Week pages): date, start, end and title in one dialog.
+   wl.editEvent({kind, date, start, end, title, uid, calendar}) resolves to the /api/day/edit or
+   /api/day/delete answer, or null when the dialog is cancelled. kind "work" edits the work-calendar mirror only (Outlook stays
    as it is); kind "personal" patches the Google event. API strings land as text, never as HTML. */
 (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -25,7 +25,9 @@
     const problem = el("p", "hint warn"); problem.hidden = true;
     const cancel = el("button", "small ghost", "Cancel"); cancel.type = "button";
     const save = el("button", "small primary", "Save"); save.value = "save";
-    const btns = el("div", "row-wrap"); btns.append(cancel, save);
+    const del = el("button", "small ghost danger", "Delete"); del.type = "button";
+    del.setAttribute("aria-label", `Delete "${ev.title || ""}"`);
+    const btns = el("div", "row-wrap"); btns.append(del, cancel, save);
     form.append(q, hint, field("Title", title), field("Date", date), times, problem, btns);
     dlg.appendChild(form);
     document.body.appendChild(dlg);
@@ -36,6 +38,28 @@
       const finish = () => { dlg.remove(); resolve(answer); };
       dlg.addEventListener("close", finish, { once: true });
       cancel.onclick = () => dlg.close();
+      // two taps: the first says what goes, the second deletes (one occurrence of a recurring event)
+      let armed = false;
+      del.onclick = async () => {
+        if (!armed) {
+          armed = true;
+          del.textContent = "Delete for good?";
+          problem.textContent = ev.kind === "work"
+            ? "Removes it from the work calendar here only. If it is still in Outlook, the next PDF import adds it back."
+            : "Deletes it from Google Calendar on the next sync (only this day's occurrence of a repeating event).";
+          problem.hidden = false;
+          return;
+        }
+        const body = { kind: ev.kind, date: ev.date, start: ev.start, title: ev.title };
+        if (ev.kind === "personal") { body.uid = ev.uid; body.calendar = ev.calendar || ""; }
+        del.disabled = save.disabled = true;
+        try {
+          answer = await wl.call("POST", "/api/day/delete", body);
+          dlg.close();
+        } catch (err) {
+          problem.textContent = err.message; problem.hidden = false; del.disabled = save.disabled = false;
+        }
+      };
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const s = wl.normTime(start.value), en = wl.normTime(end.value), t = title.value.trim();

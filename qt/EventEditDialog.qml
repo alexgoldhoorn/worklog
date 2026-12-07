@@ -4,10 +4,11 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// Edit one calendar event (Day and Week screens): date, start, end and title in one dialog. A port of the
-// web's `static/eventedit.js`; the API is POST /api/day/edit. kind "work" edits the work-calendar mirror only
-// (Outlook stays as it is); kind "personal" patches the Google event found by its uid.
-// openFor({kind, date, start, end, title, uid, calendar}); saved(answer) fires after the server took the edit.
+// Edit or delete one calendar event (Day and Week screens): date, start, end and title in one dialog. A port
+// of the web's `static/eventedit.js`; the API is POST /api/day/edit and /api/day/delete. kind "work" changes
+// the work-calendar mirror only (Outlook stays as it is); kind "personal" changes the Google event found by
+// its uid (one occurrence of a repeating event). openFor({kind, date, start, end, title, uid, calendar});
+// saved(answer) fires after the server took the edit or the delete.
 AppDialog {
     id: dlg
     parent: Overlay.overlay
@@ -22,6 +23,7 @@ AppDialog {
     property string date: ""
     property string problem: ""
     property bool busy: false
+    property bool armed: false        // Delete was tapped once: the next tap deletes
 
     function openFor(item) {
         ev = item
@@ -31,6 +33,7 @@ AppDialog {
         endField.text = item.end || item.start
         problem = ""
         busy = false
+        armed = false
         open()
         titleField.forceActiveFocus()
     }
@@ -76,6 +79,38 @@ AppDialog {
         })
     }
 
+    // the POST /api/day/delete body for the event as the page showed it
+    function deleteBody(item) {
+        const body = { kind: item.kind, date: item.date, start: item.start, title: item.title }
+        if (item.kind === "personal") {
+            body.uid = item.uid
+            body.calendar = item.calendar || ""
+        }
+        return body
+    }
+
+    // two taps, as the web: the first says what goes, the second deletes
+    function remove() {
+        if (busy || !ev)
+            return
+        if (!armed) {
+            armed = true
+            problem = ev.kind === "work"
+                    ? qsTr("Removes it from the work calendar here only. If it is still in Outlook, the next PDF import adds it back.")
+                    : qsTr("Deletes it from Google Calendar on the next sync (only this day's occurrence of a repeating event).")
+            return
+        }
+        busy = true
+        Api.request("POST", "/api/day/delete", deleteBody(ev), function (r) {
+            dlg.busy = false
+            dlg.close()
+            dlg.saved(r)
+        }, function (err) {
+            dlg.busy = false
+            dlg.problem = err
+        })
+    }
+
     DatePicker {
         id: datePicker
         date: dlg.date
@@ -83,6 +118,14 @@ AppDialog {
     }
 
     footer: DialogButtonBox {
+        AppButton {
+            text: dlg.armed ? qsTr("Delete for good?") : qsTr("Delete")
+            flat: true
+            Material.foreground: Api.warnColor
+            enabled: !dlg.busy
+            Accessible.name: qsTr("Delete \"%1\"").arg(dlg.ev ? dlg.ev.title : "")
+            onClicked: dlg.remove()
+        }
         AppButton {
             text: qsTr("Cancel")
             flat: true

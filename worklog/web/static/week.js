@@ -128,7 +128,8 @@
       const done = await wl.editEvent(item);
       if (!done) return;
       await load();
-      notice(item.kind === "work" ? "Saved. The week shows it within 2 minutes." : "Saved. Google Calendar and this week catch up on the next sync.", "ok");
+      const what = /_delete$/.test((done.queued && done.queued.kind) || "") ? "Deleted" : "Saved";
+      notice(item.kind === "work" ? `${what}. The week shows it within 2 minutes.` : `${what}. Google Calendar and this week catch up on the next sync.`, "ok");
     };
     return x;
   }

@@ -175,6 +175,16 @@ def _timeline(ctx, src) -> list[dict]:
                     out.append({"start": p["start"], "end": p.get("end") or p["start"], "title": p.get("title") or "(no title)",
                                 "layer": "work", "source": "dashboard", "cancelled": False, "note": "", "pending": True})
             continue
+        if q["kind"] == "mirror_delete":                      # gone at once; a failed delete brings it back
+            if live(q, "work") and p.get("date") == today:
+                out[:] = [e for e in out if not (e["layer"] == "work" and e["start"] == p.get("start")
+                                                 and e["title"] == p.get("title"))]
+            continue
+        if q["kind"] == "gcal_delete":
+            if live(q, "personal") and p.get("orig_date") == today and p.get("uid"):
+                out[:] = [e for e in out if not (e["layer"] == "personal" and not e.get("pending") and e.get("uid") == p["uid"]
+                                                 and e["start"] == p.get("orig_start"))]
+            continue
         if q["kind"] == "gcal_update" and live(q, "personal") and p.get("orig_date") == today and p.get("uid"):
             out[:] = [e for e in out if not (e["layer"] == "personal" and not e.get("pending") and e.get("uid") == p["uid"]
                                              and (not p.get("orig_start") or e["start"] == p["orig_start"]))]

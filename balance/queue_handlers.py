@@ -119,39 +119,53 @@ def session_time(payload: dict, env: dict) -> None:
     sessions.write(state_dir, sessions.key(payload["date"], payload["session"]), payload["start"], payload["end"])
 
 
-def gcal_update(payload: dict, env: dict) -> None:
-    """Edit an existing Google event in place, found by its iCalUID. Never creates one.
+def _gcal_target(sync, payload: dict, verb: str) -> tuple[str, str]:
+    """(quoted calendar id, event id) of the Google event `payload` names by its iCalUID.
     The ICS feed expands recurring series, so an occurrence carries the master's UID: for a
-    recurring master the instance on `orig_date`/`orig_start` is patched, never the series."""
-    from . import sync
+    recurring master this is the instance on `orig_date`/`orig_start`, never the series."""
     cal_id, _fallback = sync.resolve_calendar(payload["calendar"])
     ev = sync.find_event_by_uid(cal_id, payload["uid"])
     if ev is None:
         raise LookupError(f"event no longer exists: {payload['uid']}")
     cal = urllib.parse.quote(cal_id, safe="")
-    target_id = ev["id"]
-    if ev.get("recurrence") or ev.get("recurringEventId"):
-        od, os_ = payload.get("orig_date"), payload.get("orig_start")
-        if not od:
-            raise ValueError("recurring event: the original occurrence is unknown, move it in Google Calendar")
-        from datetime import date as _d, timedelta as _td
-        lo, hi = _d.fromisoformat(od), _d.fromisoformat(od) + _td(days=1)
-        inst = sync._gapi("GET", f"/calendars/{cal}/events/{urllib.parse.quote(ev['id'], safe='')}/instances",
-                          {"timeMin": f"{lo.isoformat()}T00:00:00+01:00", "timeMax": f"{hi.isoformat()}T00:00:00+01:00",
-                           "showDeleted": "false"}).get("items", [])
-        live = [i for i in inst if i.get("status") != "cancelled"]
-        if os_:
-            same = [i for i in live if (i.get("start", {}).get("dateTime") or "")[11:16] == os_]
-            live = same or live
-        if len(live) != 1:
-            raise ValueError(f"recurring event: {len(live)} instances on {od}, move it in Google Calendar")
-        target_id = live[0]["id"]
+    if not (ev.get("recurrence") or ev.get("recurringEventId")):
+        return cal, ev["id"]
+    od, os_ = payload.get("orig_date"), payload.get("orig_start")
+    if not od:
+        raise ValueError(f"recurring event: the original occurrence is unknown, {verb} it in Google Calendar")
+    from datetime import date as _d, timedelta as _td
+    lo, hi = _d.fromisoformat(od), _d.fromisoformat(od) + _td(days=1)
+    inst = sync._gapi("GET", f"/calendars/{cal}/events/{urllib.parse.quote(ev['id'], safe='')}/instances",
+                      {"timeMin": f"{lo.isoformat()}T00:00:00+01:00", "timeMax": f"{hi.isoformat()}T00:00:00+01:00",
+                       "showDeleted": "false"}).get("items", [])
+    live = [i for i in inst if i.get("status") != "cancelled"]
+    if os_:
+        same = [i for i in live if (i.get("start", {}).get("dateTime") or "")[11:16] == os_]
+        live = same or live
+    if len(live) != 1:
+        raise ValueError(f"recurring event: {len(live)} instances on {od}, {verb} it in Google Calendar")
+    return cal, live[0]["id"]
+
+
+def gcal_update(payload: dict, env: dict) -> None:
+    """Edit an existing Google event in place, found by its iCalUID (one occurrence of a
+    recurring series, see _gcal_target). Never creates one."""
+    from . import sync
+    cal, target_id = _gcal_target(sync, payload, "move")
     tz = payload.get("tz") or DEFAULT_TZ
     body = {"start": {"dateTime": f"{payload['date']}T{payload['start']}:00", "timeZone": tz},
             "end": {"dateTime": f"{payload['date']}T{payload['end']}:00", "timeZone": tz}}
     if (payload.get("summary") or "").strip():                     # an Edit renames it; a Move leaves the title alone
         body["summary"] = payload["summary"].strip()
     sync._gapi("PATCH", f"/calendars/{cal}/events/{urllib.parse.quote(target_id, safe='')}", body=body)
+
+
+def gcal_delete(payload: dict, env: dict) -> None:
+    """Delete one Google event found by its iCalUID: for a recurring series only the occurrence on
+    `orig_date`/`orig_start` (Google keeps it as a cancelled exception), never the series."""
+    from . import sync
+    cal, target_id = _gcal_target(sync, payload, "delete")
+    sync._gapi("DELETE", f"/calendars/{cal}/events/{urllib.parse.quote(target_id, safe='')}")
 
 
 _EMAIL = re.compile(r"\S+@\S+\.\S+")
@@ -251,6 +265,23 @@ def mirror_edit(payload: dict, env: dict) -> None:
         conn.close()
 
 
+def mirror_delete(payload: dict, env: dict) -> None:
+    """Drop one mirror row, found by (date, start, title). Outlook is never touched, so the next PDF
+    import of that week adds a meeting still in Outlook back. Missing row → LookupError."""
+    path = env.get("WORK_CALENDAR_DB") or WORK_CALENDAR_DB
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"{path} missing")
+    conn = sqlite3.connect(path)
+    try:
+        cur = conn.execute("DELETE FROM events WHERE date=? AND start=? AND title=?",
+                           (payload["date"], payload["start"], (payload.get("title") or "").strip()))
+        if cur.rowcount == 0:
+            raise LookupError(f"no meeting {payload['date']} {payload['start']} {payload.get('title')!r} in the mirror")
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def mirror_bulk_add(payload: dict, env: dict) -> None:
     """A pasted batch into the mirror: checked first (any email anywhere → nothing written), then
     one UPSERT per row through mirror_add. The imports table is never touched: a pasted week does
@@ -273,8 +304,10 @@ HANDLERS = {
     "annotate": annotate_handler,
     "session_time": session_time,
     "gcal_update": gcal_update,
+    "gcal_delete": gcal_delete,
     "mirror_add": mirror_add,
     "mirror_annotate": mirror_annotate,
     "mirror_edit": mirror_edit,
+    "mirror_delete": mirror_delete,
     "mirror_bulk_add": mirror_bulk_add,
 }
