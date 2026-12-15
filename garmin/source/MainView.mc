@@ -262,47 +262,90 @@ class MainView extends WatchUi.View {
         }
     }
 
+    //! Layout (fractions of the height, round screen): .18 state · project, .38 the block's clock
+    //! (stopped: today's total), .57 today vs expected, .65 progress bar, .74 done-at / time left,
+    //! .83 week balance, .91 feedback. Lines the server did not send are left out.
     function onUpdate(dc as Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
+        var mid = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
 
-        var st = state();
-        var label = status == null ? (fetching ? "…" : "") : Logic.stateLabel(st);
-        var colour = Graphics.COLOR_WHITE;
-        if ("working".equals(st)) {
-            colour = Graphics.COLOR_GREEN;
-        } else if ("break".equals(st)) {
-            colour = Graphics.COLOR_ORANGE;
-        }
-        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 0.24, Graphics.FONT_MEDIUM, label, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-
         if (status != null) {
             var s = status as Dictionary;
-            var sub = "";
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            if ("stopped".equals(st)) {
-                sub = "Today " + Logic.hours(s["today_work_h"]) + " h";
+            var st = state();
+            var a = adv();
+            var stopped = "stopped".equals(st);
+            var colour = Graphics.COLOR_WHITE;
+            if ("working".equals(st)) {
+                colour = Graphics.COLOR_GREEN;
+            } else if ("break".equals(st)) {
+                colour = Graphics.COLOR_ORANGE;
+            }
+
+            var head = Logic.stateLabel(st);
+            if (!stopped) {
+                var project = s["project"];
+                var type = s["type"];
+                var sub = project instanceof String && project.length() > 0 ? project : (type instanceof String ? type : "");
+                if (sub.length() > 12) {
+                    sub = sub.substring(0, 12) as String;
+                }
+                if (sub.length() > 0) {
+                    head += " · " + sub;
+                }
+            }
+            dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, h * 0.18, Graphics.FONT_SMALL, head, mid);
+
+            var big;
+            var line;
+            var x = Logic.expectedH(s);
+            if (stopped) {
+                big = Logic.hm(Logic.todayH(s, a));
+                line = x == null ? "today" : "today of " + Logic.hm(x);
             } else {
                 var elapsed = s["elapsed_s"] as Number or Null;
                 if (elapsed != null) {
-                    elapsed = elapsed + adv();
+                    elapsed = elapsed + a;
                 }
                 _drawnMin = shownMinutes();
-                dc.drawText(cx, h * 0.46, Graphics.FONT_NUMBER_MEDIUM, Logic.formatElapsed(elapsed),
-                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-                var project = s["project"];
-                var type = s["type"];
-                sub = project instanceof String && project.length() > 0 ? project : (type instanceof String ? type : "");
+                big = Logic.formatElapsed(elapsed);
+                line = Logic.todayLine(s, a);
             }
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, h * 0.38, Graphics.FONT_NUMBER_HOT, big, mid);
+            dc.drawText(cx, h * 0.57, Graphics.FONT_MEDIUM, line, mid);
+
+            var f = Logic.todayFraction(s, a);
+            if (f != null) {
+                var bw = (w * 0.6).toNumber();
+                var x0 = cx - bw / 2;
+                var y = (h * 0.65).toNumber();
+                dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(x0, y, bw, 4);
+                dc.setColor(stopped ? Graphics.COLOR_LT_GRAY : colour, Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(x0, y, (bw * f).toNumber(), 4);
+            }
+
+            var ct = System.getClockTime();
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, h * 0.66, Graphics.FONT_SMALL, sub, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(cx, h * 0.74, Graphics.FONT_SMALL, Logic.doneLine(s, a, ct.hour * 60 + ct.min), mid);
+
+            var week = Logic.weekLine(s, a);
+            if (week.length() > 0) {
+                var b = Logic.weekBalance(s, a);
+                dc.setColor(b != null && b >= 0 ? Graphics.COLOR_GREEN : Graphics.COLOR_ORANGE, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(cx, h * 0.83, Graphics.FONT_SMALL, week, mid);
+            }
+        } else {
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, h * 0.38, Graphics.FONT_MEDIUM, fetching ? "…" : "", mid);
         }
 
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 0.80, Graphics.FONT_XTINY, message, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, h * 0.91, Graphics.FONT_XTINY, message, mid);
     }
 }
