@@ -25,7 +25,10 @@ It is sideloaded only and does no background work: it fetches when the glance or
 
 The server side is `?brief=1` on `GET /api/status` and `POST /api/start|pause|stop`
 (`worklog/web/api.py`, `_brief`). Its payload is
-`{state, date, since, elapsed_s, now, type, project, today_work_h, resume, breaks}`. `now` is the server's
+`{state, date, since, elapsed_s, now, type, project, today_work_h, resume, breaks, today_expected_h,
+week_work_h, week_due_h}`. `today_expected_h` is today's expected hours, `week_work_h` the ISO week's worked
+hours including the running block, and `week_due_h` the expected hours of the week's days up to and including
+today; the week balance the watch shows is `week_work_h - week_due_h`. `now` is the server's
 wall clock; the watch does not use it (the Android widget does, for actions it queues offline). `resume` is the latest
 work block today, else the latest of the previous 14 days: Start sends its type and project, so starting
 after a break (or the next morning) continues the same project. `breaks` lists the break types (the server's default first,
