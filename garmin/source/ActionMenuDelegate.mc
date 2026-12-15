@@ -26,7 +26,7 @@ class ActionMenuDelegate extends WatchUi.Menu2InputDelegate {
                 return;
             }
         }
-        // Send first: busy is set before the main view's onShow runs, so it doesn't refetch.
+        // Send first: acting is set before the main view's onShow runs, so it doesn't refetch.
         _view.act(item.getId() as Symbol, null);
         _view.markNav();
         WatchUi.popView(WatchUi.SLIDE_DOWN);

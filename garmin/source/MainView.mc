@@ -1,40 +1,67 @@
+import Toybox.Application;
 import Toybox.Attention;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
+import Toybox.Time;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
 //! The full widget: state, a clock that ticks locally, the project and a feedback line.
-//! It always shows the status the server returned, never a local guess.
+//! It shows the status the server returned, never a local guess; until the first reply it shows the
+//! last cached one (the glance's), so Select works at once. A status fetch never blocks Select: only
+//! an action in flight does, and then a press says so ("Sending…") instead of doing nothing.
 class MainView extends WatchUi.View {
     var status as Dictionary or Null;
     var message as String;
-    var busy as Boolean;
+    var fetching as Boolean;
+    var acting as Boolean;
     var receivedAt as Number;
     private var _navAt as Number;
-    private var _client as WorklogClient;
+    // two clients: WorklogClient keeps one callback, so a shared one let an action take a fetch's reply
+    private var _statusClient as WorklogClient;
+    private var _actionClient as WorklogClient;
     private var _timer as Timer.Timer or Null;
-    private var _watchdog as Timer.Timer or Null;
+    private var _fetchDog as Timer.Timer or Null;
+    private var _actDog as Timer.Timer or Null;
     private var _ticks as Number;
     private var _drawnMin as Number;
     private var _keep as Boolean;
-    private var _acting as Boolean;
+    private var _refetch as Boolean;
+    // _seq counts actions; a status reply whose fetch started before the last action is dropped
+    private var _seq as Number;
+    private var _fetchSeq as Number;
 
     function initialize() {
         View.initialize();
         status = null;
         message = "";
-        busy = false;
+        fetching = false;
+        acting = false;
         receivedAt = 0;
         _navAt = -10000;
-        _client = new WorklogClient();
+        _statusClient = new WorklogClient();
+        _actionClient = new WorklogClient();
         _timer = null;
-        _watchdog = null;
+        _fetchDog = null;
+        _actDog = null;
         _ticks = 0;
         _drawnMin = -1;
         _keep = false;
-        _acting = false;
+        _refetch = false;
+        _seq = 0;
+        _fetchSeq = 0;
+        var c = Application.Storage.getValue("glance");
+        if (c instanceof Dictionary) {
+            status = Logic.statusFromCache(c);
+            // age the cached clock and totals from when it was stored (capped at a day: no overflow)
+            var age = Logic.cacheAge(Time.now().value(), c["t"]);
+            var a = 0;
+            if (age != null) {
+                a = age > 86400 ? 86400 : age;
+            }
+            receivedAt = System.getTimer() - a * 1000;
+        }
     }
 
     //! Called when the action menu opens or closes. A key press and its release can land on two
@@ -54,8 +81,8 @@ class MainView extends WatchUi.View {
             _ticks = 0;
             _timer.start(method(:onTick), 10000, true);
         }
-        // Coming back from the action menu while its request is in flight: don't send a second one.
-        if (!busy) {
+        // Coming back from the action menu while its request is in flight: don't fetch now.
+        if (!fetching && !acting) {
             refresh(false);
         }
     }
@@ -71,7 +98,7 @@ class MainView extends WatchUi.View {
     //! again (not while a request is in flight).
     function onTick() as Void {
         _ticks++;
-        if (_ticks % 6 == 0 && !busy) {
+        if (_ticks % 6 == 0 && !fetching && !acting) {
             refresh(true);
             return;
         }
@@ -84,57 +111,81 @@ class MainView extends WatchUi.View {
         return status == null ? null : (status as Dictionary)["state"] as String or Null;
     }
 
+    //! Seconds since the status shown was received (the cached one counts from when it was stored).
+    function adv() as Number {
+        return (System.getTimer() - receivedAt) / 1000;
+    }
+
     //! Whole minutes of elapsed time as drawn now (-1 when there is no clock).
     private function shownMinutes() as Number {
         var e = status == null ? null : (status as Dictionary)["elapsed_s"];
         if (!(e instanceof Number)) {
             return -1;
         }
-        return (e + (System.getTimer() - receivedAt) / 1000) / 60;
+        return (e + adv()) / 60;
     }
 
     //! quiet: a background refresh, which neither shows "…" nor keeps a failure on screen.
+    //! A fetch already in flight is not doubled; it is repeated once when it answers.
     function refresh(quiet as Boolean) as Void {
-        setBusy(true);
-        if (!quiet) {
+        if (fetching) {
+            _refetch = true;
+            return;
+        }
+        setFetching(true);
+        _fetchSeq = _seq;
+        if (!quiet && !acting) {
             message = status == null ? "" : "…";
         }
-        _client.call(:status, null, method(:onStatus));
+        _statusClient.call(:status, null, method(:onStatus));
         WatchUi.requestUpdate();
     }
 
     function onStatus(ok as Boolean, result as Dictionary or String, code as Number) as Void {
-        setBusy(false);
-        if (ok) {
-            status = result as Dictionary;
-            receivedAt = System.getTimer();
-            if (!_keep) {
-                message = "";
+        setFetching(false);
+        if (_fetchSeq == _seq) {
+            if (ok) {
+                status = result as Dictionary;
+                receivedAt = System.getTimer();
+                if (!_keep && !acting) {
+                    message = "";
+                }
+            } else if (!_keep && !acting) {
+                message = result as String;
             }
-        } else if (!_keep) {
-            message = result as String;
+            _keep = false;
         }
-        _keep = false;
+        if (_refetch) {
+            _refetch = false;
+            refresh(true);
+        }
+        WatchUi.requestUpdate();
+    }
+
+    //! A press while an action is in flight: say so instead of ignoring it.
+    function notifyBusy() as Void {
+        message = "Sending…";
+        buzz([new Attention.VibeProfile(50, 80)]);
         WatchUi.requestUpdate();
     }
 
     //! Start, pause or stop. `body` overrides the default one (Pause sends the picked break type).
     //! The request carries the state shown, so the server refuses it if another client changed it.
     function act(action as Symbol, body as Dictionary or Null) as Void {
-        if (busy) {
+        if (acting) {
+            notifyBusy();
             return;
         }
-        setBusy(true);
-        _acting = true;
+        setActing(true);
+        _seq++;
         message = "…";
         var base = body != null ? body : (action == :start ? Logic.startBody(status) : {});
-        _client.call(action, Logic.withExpect(base, state()), method(:onAction));
+        _actionClient.call(action, Logic.withExpect(base, state()), method(:onAction));
         WatchUi.requestUpdate();
     }
 
     function onAction(ok as Boolean, result as Dictionary or String, code as Number) as Void {
-        setBusy(false);
-        _acting = false;
+        setActing(false);
         if (ok) {
             status = result as Dictionary;
             receivedAt = System.getTimer();
@@ -155,32 +206,52 @@ class MainView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
-    //! busy with a 30 s watchdog, so a lost callback cannot leave the widget stuck on "…".
-    private function setBusy(b as Boolean) as Void {
-        busy = b;
-        if (_watchdog != null) {
-            _watchdog.stop();
-            _watchdog = null;
+    //! fetching with a 30 s watchdog: a lost status reply must not stop the 60 s refresh.
+    private function setFetching(b as Boolean) as Void {
+        fetching = b;
+        if (_fetchDog != null) {
+            _fetchDog.stop();
+            _fetchDog = null;
         }
         if (b) {
-            _watchdog = new Timer.Timer();
-            _watchdog.start(method(:onWatchdog), 30000, false);
+            _fetchDog = new Timer.Timer();
+            _fetchDog.start(method(:onFetchDog), 30000, false);
         }
     }
 
-    function onWatchdog() as Void {
-        _watchdog = null;
-        if (busy) {
-            busy = false;
-            message = "Timed out";
-            if (_acting) {
-                // The action may have been applied anyway: fetch the truth, keep the message.
-                _acting = false;
-                _keep = true;
+    function onFetchDog() as Void {
+        _fetchDog = null;
+        if (fetching) {
+            fetching = false;
+            if (_refetch) {
+                _refetch = false;
                 refresh(true);
-            } else {
-                _keep = false;
             }
+            WatchUi.requestUpdate();
+        }
+    }
+
+    //! acting with a 30 s watchdog, so a lost action reply cannot leave the widget stuck on "…".
+    private function setActing(b as Boolean) as Void {
+        acting = b;
+        if (_actDog != null) {
+            _actDog.stop();
+            _actDog = null;
+        }
+        if (b) {
+            _actDog = new Timer.Timer();
+            _actDog.start(method(:onActDog), 30000, false);
+        }
+    }
+
+    function onActDog() as Void {
+        _actDog = null;
+        if (acting) {
+            acting = false;
+            message = "Timed out";
+            // The action may have been applied anyway: fetch the truth, keep the message.
+            _keep = true;
+            refresh(true);
             WatchUi.requestUpdate();
         }
     }
@@ -199,7 +270,7 @@ class MainView extends WatchUi.View {
         dc.clear();
 
         var st = state();
-        var label = status == null ? (busy ? "…" : "") : Logic.stateLabel(st);
+        var label = status == null ? (fetching ? "…" : "") : Logic.stateLabel(st);
         var colour = Graphics.COLOR_WHITE;
         if ("working".equals(st)) {
             colour = Graphics.COLOR_GREEN;
@@ -218,7 +289,7 @@ class MainView extends WatchUi.View {
             } else {
                 var elapsed = s["elapsed_s"] as Number or Null;
                 if (elapsed != null) {
-                    elapsed = elapsed + (System.getTimer() - receivedAt) / 1000;
+                    elapsed = elapsed + adv();
                 }
                 _drawnMin = shownMinutes();
                 dc.drawText(cx, h * 0.46, Graphics.FONT_NUMBER_MEDIUM, Logic.formatElapsed(elapsed),
