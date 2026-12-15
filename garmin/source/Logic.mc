@@ -137,7 +137,147 @@ module Logic {
         if (h != null && !(h instanceof String)) {
             out["h"] = h;
         }
+        // the widget opens on this entry (statusFromCache), so it keeps what the lines and actions need
+        var nums = {"x" => "today_expected_h", "w" => "week_work_h", "d" => "week_due_h"};
+        var ks = nums.keys();
+        for (var i = 0; i < ks.size(); i++) {
+            var v = num(st[nums[ks[i]]]);
+            if (v != null) {
+                out[ks[i]] = v;
+            }
+        }
+        var ty = st["type"];
+        if (ty instanceof String) {
+            out["y"] = ty;
+        }
+        var r = st["resume"];
+        if (r instanceof Dictionary) {
+            out["r"] = r;
+        }
+        var b = st["breaks"];
+        if (b instanceof Array) {
+            out["b"] = b;
+        }
         return out;
+    }
+
+    //! A brief-shaped status from a cache entry (cacheOf), values as stored: the caller ages them.
+    //! An entry written by an older build lacks the new keys; they come back null.
+    (:glance)
+    function statusFromCache(c as Dictionary) as Dictionary {
+        return {"state" => c["s"], "elapsed_s" => c["e"], "project" => c["p"], "type" => c["y"],
+            "today_work_h" => c["h"], "today_expected_h" => c["x"], "week_work_h" => c["w"],
+            "week_due_h" => c["d"], "resume" => c["r"], "breaks" => c["b"]} as Dictionary;
+    }
+
+    //! Any JSON number as a Float; null for anything else.
+    (:glance)
+    function num(v) as Float or Null {
+        if (v instanceof Number || v instanceof Float || v instanceof Long || v instanceof Double) {
+            return v.toFloat();
+        }
+        return null;
+    }
+
+    //! Hours as h:mm, rounded to the minute: 4.633 -> "4:38", -0.5 -> "-0:30". Not a number -> "0:00".
+    (:glance)
+    function hm(h) as String {
+        var f = num(h);
+        var x = f == null ? 0.0 : f as Float;
+        var neg = x < 0;
+        if (neg) {
+            x = -x;
+        }
+        var m = (x * 60 + 0.5).toNumber();
+        return (neg && m > 0 ? "-" : "") + (m / 60).format("%d") + ":" + (m % 60).format("%02d");
+    }
+
+    //! st[key] in hours, plus `adv` seconds while working (the time since the status was received).
+    (:glance)
+    function liveH(st as Dictionary, key as String, adv as Number) as Float or Null {
+        var v = num(st[key]);
+        if (v != null && "working".equals(st["state"])) {
+            return v + adv / 3600.0;
+        }
+        return v;
+    }
+
+    //! Today's expected hours, or null when unknown or 0 (weekend, holiday, day off).
+    (:glance)
+    function expectedH(st as Dictionary) as Float or Null {
+        var x = num(st["today_expected_h"]);
+        return x != null && x > 0 ? x : null;
+    }
+
+    (:glance)
+    function todayH(st as Dictionary, adv as Number) as Float {
+        var w = liveH(st, "today_work_h", adv);
+        return w == null ? 0.0 : w as Float;
+    }
+
+    //! "Today 4:38 / 7:00"; "Today 4:38" without a target.
+    function todayLine(st as Dictionary, adv as Number) as String {
+        var x = expectedH(st);
+        return "Today " + hm(todayH(st, adv)) + (x == null ? "" : " / " + hm(x));
+    }
+
+    //! The glance's narrow form: "Today 4:38/7:00".
+    (:glance)
+    function glanceToday(st as Dictionary, adv as Number) as String {
+        var x = expectedH(st);
+        return "Today " + hm(todayH(st, adv)) + (x == null ? "" : "/" + hm(x));
+    }
+
+    //! Worked / expected today, clamped to 0..1; null without a target.
+    function todayFraction(st as Dictionary, adv as Number) as Float or Null {
+        var x = expectedH(st);
+        if (x == null) {
+            return null;
+        }
+        var f = todayH(st, adv) / x;
+        return f > 1.0 ? 1.0 : (f < 0.0 ? 0.0 : f);
+    }
+
+    //! Working: "done ~17:42" (nowMin = minutes since local midnight) or "+0:20 over" at/after the
+    //! target. On a break: "2:22 left". Otherwise, or without a target: "".
+    function doneLine(st as Dictionary, adv as Number, nowMin as Number) as String {
+        var x = expectedH(st);
+        if (x == null) {
+            return "";
+        }
+        var left = x - todayH(st, adv);
+        var state = st["state"];
+        if ("working".equals(state)) {
+            if (left <= 0) {
+                return "+" + hm(-left) + " over";
+            }
+            var t = (nowMin + (left * 60 + 0.5).toNumber()) % 1440;
+            return "done ~" + (t / 60).format("%d") + ":" + (t % 60).format("%02d");
+        }
+        if ("break".equals(state) && left > 0) {
+            return hm(left) + " left";
+        }
+        return "";
+    }
+
+    //! Week worked minus the hours due up to today; null when the server did not send both.
+    function weekBalance(st as Dictionary, adv as Number) as Float or Null {
+        var w = liveH(st, "week_work_h", adv);
+        var d = num(st["week_due_h"]);
+        if (w == null || d == null) {
+            return null;
+        }
+        return w - d;
+    }
+
+    //! "Week 22:30 · -0:30" / "Week 24:30 · +1:30"; "" when the server did not send the week.
+    function weekLine(st as Dictionary, adv as Number) as String {
+        var b = weekBalance(st, adv);
+        if (b == null) {
+            return "";
+        }
+        var bal = hm(b);
+        return "Week " + hm(liveH(st, "week_work_h", adv)) + " · " + (bal.substring(0, 1).equals("-") ? bal : "+" + bal);
     }
 
     //! Seconds since the cache entry was received (receivedAt, wall clock epoch seconds), or null
