@@ -31,6 +31,8 @@ class MainView extends WatchUi.View {
     // _seq counts actions; a status reply whose fetch started before the last action is dropped
     private var _seq as Number;
     private var _fetchSeq as Number;
+    // the status is the cached one and no reply has come yet
+    private var _fromCache as Boolean;
 
     function initialize() {
         View.initialize();
@@ -51,9 +53,11 @@ class MainView extends WatchUi.View {
         _refetch = false;
         _seq = 0;
         _fetchSeq = 0;
+        _fromCache = false;
         var c = Application.Storage.getValue("glance");
         if (c instanceof Dictionary) {
             status = Logic.statusFromCache(c);
+            _fromCache = true;
             // age the cached clock and totals from when it was stored (capped at a day: no overflow)
             var age = Logic.cacheAge(Time.now().value(), c["t"]);
             var a = 0;
@@ -107,6 +111,15 @@ class MainView extends WatchUi.View {
         }
     }
 
+    //! A cached state without `resume` (an entry from an older build) would start a block without
+    //! a project: Select waits for the first reply then. Working needs no resume (Pause/Stop).
+    function needsFirstReply() as Boolean {
+        if (!_fromCache || status == null) {
+            return false;
+        }
+        return !"working".equals(state()) && !((status as Dictionary)["resume"] instanceof Dictionary);
+    }
+
     function state() as String or Null {
         return status == null ? null : (status as Dictionary)["state"] as String or Null;
     }
@@ -147,6 +160,7 @@ class MainView extends WatchUi.View {
             if (ok) {
                 status = result as Dictionary;
                 receivedAt = System.getTimer();
+                _fromCache = false;
                 if (!_keep && !acting) {
                     message = "";
                 }
@@ -170,8 +184,9 @@ class MainView extends WatchUi.View {
     }
 
     //! Start, pause or stop. `body` overrides the default one (Pause sends the picked break type).
-    //! The request carries the state shown, so the server refuses it if another client changed it.
-    function act(action as Symbol, body as Dictionary or Null) as Void {
+    //! `shown` is the state the menu was built for: it goes as expect_state, so the server refuses
+    //! the action if the timer is no longer in it (another client, or a reply while the menu was open).
+    function act(action as Symbol, body as Dictionary or Null, shown as String or Null) as Void {
         if (acting) {
             notifyBusy();
             return;
@@ -180,15 +195,17 @@ class MainView extends WatchUi.View {
         _seq++;
         message = "…";
         var base = body != null ? body : (action == :start ? Logic.startBody(status) : {});
-        _actionClient.call(action, Logic.withExpect(base, state()), method(:onAction));
+        _actionClient.call(action, Logic.withExpect(base, shown), method(:onAction));
         WatchUi.requestUpdate();
     }
 
     function onAction(ok as Boolean, result as Dictionary or String, code as Number) as Void {
         setActing(false);
+        _seq++; // a fetch started while this action was in flight may predate it: drop its reply
         if (ok) {
             status = result as Dictionary;
             receivedAt = System.getTimer();
+            _fromCache = false;
             message = Logic.stateLabel(state());
             buzz([new Attention.VibeProfile(50, 150)]);
         } else {
@@ -223,6 +240,9 @@ class MainView extends WatchUi.View {
         _fetchDog = null;
         if (fetching) {
             fetching = false;
+            // a reply that still comes must not reach the next fetch's callback: new client
+            _statusClient.cancel();
+            _statusClient = new WorklogClient();
             if (_refetch) {
                 _refetch = false;
                 refresh(true);
@@ -248,6 +268,11 @@ class MainView extends WatchUi.View {
         _actDog = null;
         if (acting) {
             acting = false;
+            // a late reply must not be taken for the next action's: new client (the status
+            // fetch below shows what the server did)
+            _actionClient.cancel();
+            _actionClient = new WorklogClient();
+            _seq++;
             message = "Timed out";
             // The action may have been applied anyway: fetch the truth, keep the message.
             _keep = true;
@@ -300,8 +325,8 @@ class MainView extends WatchUi.View {
             dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, h * 0.18, Graphics.FONT_SMALL, head, mid);
 
-            var big;
-            var line;
+            var big = "";
+            var line = "";
             var x = Logic.expectedH(s);
             if (stopped) {
                 big = Logic.hm(Logic.todayH(s, a));

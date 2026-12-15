@@ -3,10 +3,13 @@ import Toybox.WatchUi;
 
 class ActionMenuDelegate extends WatchUi.Menu2InputDelegate {
     private var _view as MainView;
+    private var _shown as String or Null;
 
-    function initialize(view as MainView) {
+    //! shown: the state the menu was built for, sent as expect_state.
+    function initialize(view as MainView, shown as String or Null) {
         Menu2InputDelegate.initialize();
         _view = view;
+        _shown = shown;
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
@@ -22,12 +25,12 @@ class ActionMenuDelegate extends WatchUi.Menu2InputDelegate {
                     menu.addItem(new WatchUi.MenuItem(choices[i], null, choices[i], null));
                 }
                 _view.markNav();
-                WatchUi.pushView(menu, new BreakMenuDelegate(_view), WatchUi.SLIDE_UP);
+                WatchUi.pushView(menu, new BreakMenuDelegate(_view, _shown), WatchUi.SLIDE_UP);
                 return;
             }
         }
         // Send first: acting is set before the main view's onShow runs, so it doesn't refetch.
-        _view.act(item.getId() as Symbol, null);
+        _view.act(item.getId() as Symbol, null, _shown);
         _view.markNav();
         WatchUi.popView(WatchUi.SLIDE_DOWN);
     }
@@ -36,17 +39,19 @@ class ActionMenuDelegate extends WatchUi.Menu2InputDelegate {
 //! Second step of Pause: the break type. Same press/release guard as the action menu.
 class BreakMenuDelegate extends WatchUi.Menu2InputDelegate {
     private var _view as MainView;
+    private var _shown as String or Null;
 
-    function initialize(view as MainView) {
+    function initialize(view as MainView, shown as String or Null) {
         Menu2InputDelegate.initialize();
         _view = view;
+        _shown = shown;
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         if (!_view.settled()) {
             return;
         }
-        _view.act(:pause, Logic.pauseBody(item.getId() as String));
+        _view.act(:pause, Logic.pauseBody(item.getId() as String), _shown);
         _view.markNav();
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE); // this menu
         WatchUi.popView(WatchUi.SLIDE_DOWN);      // the action menu

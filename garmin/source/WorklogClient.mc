@@ -47,6 +47,11 @@ class WorklogClient {
             get ? null : (body == null ? {} : body), options, method(:onReceive));
     }
 
+    //! Forget the request in flight: its reply, if it still comes, is ignored (nothing stored either).
+    function cancel() as Void {
+        _done = null;
+    }
+
     function onReceive(code as Number, data as Dictionary or String or Null) as Void {
         var done = _done;
         _done = null;
