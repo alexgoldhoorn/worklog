@@ -1,6 +1,7 @@
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.Time;
 import Toybox.WatchUi;
 
@@ -20,14 +21,23 @@ class WorklogGlanceView extends WatchUi.GlanceView {
         _text = "…";
         _today = "";
         _ok = true;
-        var c = Application.Storage.getValue("glance");
-        if (c instanceof Dictionary) {
+        var c = cached();
+        if (c != null) {
             _text = Logic.cachedLine(c, Time.now().value(), false);
             _today = cachedToday(c);
         }
     }
 
-    //! Today's line from a cache entry, advanced by its age while working.
+    //! The stored entry, without its day figures when it is from an earlier day (cacheForToday).
+    private function cached() as Dictionary or Null {
+        var c = Application.Storage.getValue("glance");
+        if (!(c instanceof Dictionary)) {
+            return null;
+        }
+        return Logic.cacheForToday(c, Time.now().value(), System.getClockTime().timeZoneOffset);
+    }
+
+    //! Today's line from a cache entry, advanced by its age while working ("" without a total).
     private function cachedToday(c as Dictionary) as String {
         var age = Logic.cacheAge(Time.now().value(), c["t"]);
         return Logic.glanceToday(Logic.statusFromCache(c), age == null ? 0 : age);
@@ -44,8 +54,8 @@ class WorklogGlanceView extends WatchUi.GlanceView {
             _today = Logic.glanceToday(result as Dictionary, 0);
         } else {
             // Keep the last known state when the phone is away; give the reason only if there is none.
-            var c = Application.Storage.getValue("glance");
-            if (c instanceof Dictionary) {
+            var c = cached();
+            if (c != null) {
                 _text = Logic.cachedLine(c, Time.now().value(), true);
                 _today = cachedToday(c);
             } else {

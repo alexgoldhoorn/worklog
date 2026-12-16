@@ -56,10 +56,12 @@ class MainView extends WatchUi.View {
         _fromCache = false;
         var c = Application.Storage.getValue("glance");
         if (c instanceof Dictionary) {
-            status = Logic.statusFromCache(c);
+            var now = Time.now().value();
+            // an entry from before midnight keeps its state but not yesterday's totals
+            status = Logic.statusFromCache(Logic.cacheForToday(c, now, System.getClockTime().timeZoneOffset));
             _fromCache = true;
             // age the cached clock and totals from when it was stored (capped at a day: no overflow)
-            var age = Logic.cacheAge(Time.now().value(), c["t"]);
+            var age = Logic.cacheAge(now, c["t"]);
             var a = 0;
             if (age != null) {
                 a = age > 86400 ? 86400 : age;
@@ -326,9 +328,14 @@ class MainView extends WatchUi.View {
             dc.drawText(cx, h * 0.18, Graphics.FONT_SMALL, head, mid);
 
             var big = "";
+            var bigFont = Graphics.FONT_NUMBER_HOT;
             var line = "";
             var x = Logic.expectedH(s);
-            if (stopped) {
+            if (stopped && Logic.num(s["today_work_h"]) == null) {
+                // a cached state from an earlier day: no total until the first reply
+                big = "…";
+                bigFont = Graphics.FONT_MEDIUM;
+            } else if (stopped) {
                 big = Logic.hm(Logic.todayH(s, a));
                 line = x == null ? "today" : "today of " + Logic.hm(x);
             } else {
@@ -341,7 +348,7 @@ class MainView extends WatchUi.View {
                 line = Logic.todayLine(s, a);
             }
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, h * 0.38, Graphics.FONT_NUMBER_HOT, big, mid);
+            dc.drawText(cx, h * 0.38, bigFont, big, mid);
             dc.drawText(cx, h * 0.57, Graphics.FONT_MEDIUM, line, mid);
 
             var f = Logic.todayFraction(s, a);

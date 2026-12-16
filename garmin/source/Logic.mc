@@ -42,7 +42,8 @@ module Logic {
             }
             return line;
         }
-        return label + " · " + hours(st["today_work_h"]) + " h";
+        // no today total (a cache entry from an earlier day, see cacheForToday): the state alone
+        return num(st["today_work_h"]) == null ? label : label + " · " + hours(st["today_work_h"]) + " h";
     }
 
     //! Hours with one decimal; anything that is not a number counts as 0.
@@ -215,15 +216,21 @@ module Logic {
         return w == null ? 0.0 : w as Float;
     }
 
-    //! "Today 4:38 / 7:00"; "Today 4:38" without a target.
+    //! "Today 4:38 / 7:00"; "Today 4:38" without a target; "" without today's total.
     function todayLine(st as Dictionary, adv as Number) as String {
+        if (num(st["today_work_h"]) == null) {
+            return "";
+        }
         var x = expectedH(st);
         return "Today " + hm(todayH(st, adv)) + (x == null ? "" : " / " + hm(x));
     }
 
-    //! The glance's narrow form: "Today 4:38/7:00".
+    //! The glance's narrow form: "Today 4:38/7:00"; "" without today's total.
     (:glance)
     function glanceToday(st as Dictionary, adv as Number) as String {
+        if (num(st["today_work_h"]) == null) {
+            return "";
+        }
         var x = expectedH(st);
         return "Today " + hm(todayH(st, adv)) + (x == null ? "" : "/" + hm(x));
     }
@@ -288,6 +295,34 @@ module Logic {
             return null;
         }
         return nowSec - receivedAt;
+    }
+
+    //! Day number of an epoch time in local time; offset = System.getClockTime().timeZoneOffset
+    //! (seconds east of UTC, DST included).
+    (:glance)
+    function localDay(sec as Number, offset as Number) as Number {
+        return (sec + offset) / 86400;
+    }
+
+    //! The cache entry to show at nowSec: without its day figures (h today, x expected, w and d week)
+    //! when it was stored on an earlier local day or has no usable time, since yesterday's totals are
+    //! not today's. State, clock, project and resume stay. The entry itself is never changed: a
+    //! current one is returned as is, an old one as a trimmed copy.
+    (:glance)
+    function cacheForToday(c as Dictionary, nowSec as Number, offset as Number) as Dictionary {
+        var t = c["t"];
+        if (cacheAge(nowSec, t) != null && localDay(t as Number, offset) == localDay(nowSec, offset)) {
+            return c;
+        }
+        var out = {} as Dictionary;
+        var ks = c.keys();
+        for (var i = 0; i < ks.size(); i++) {
+            var k = ks[i];
+            if (!"h".equals(k) && !"x".equals(k) && !"w".equals(k) && !"d".equals(k)) {
+                out[k] = c[k];
+            }
+        }
+        return out;
     }
 
     //! A cache entry is stale when it has no usable time or is older than 10 minutes (600 s).
