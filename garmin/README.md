@@ -6,10 +6,10 @@ time (`Working 2:14 · acme`, `On break 0:12`, `Stopped · 6.5 h`). It shows the
 older than 10 minutes or when the refresh failed; the project is dropped from such a line because
 the glance is only about 16 characters wide and would cut the `?` off) and replaces it when the fetch answers. Opening it shows the state and project, the
 current block's ticking clock (when stopped: today's total), `Today 4:38 / 7:00` with a progress bar,
-`done ~17:42` while working (`+0:20 over` past the target, `2:22 left` on a break) and `Week 22:30 · -0:30`
+`done ~17:42` while working (`+0:20 over` past the target, `2:22 left` on a break) and `W 22:30 · -0:30`
 (week worked against the hours due up to today; green when ahead). Lines the server does not send are left
 out, and on a day without a target there is no bar or done-at. When the glance is tall enough it shows a
-second line, `Today 4:38/7:00`. A cached answer from before midnight keeps its state and clock
+second line, `D 4:38/7:00`, and the top line then leaves out the stopped total (`Stopped`). A cached answer from before midnight keeps its state and clock
 but not its today and week figures (yesterday's totals): those lines stay empty until the phone answers. Select (button or tap) opens Start / Pause / Stop at once, also before the
 phone has answered (the widget starts from the cached state); while an action is being sent a press shows
 `Sending…`. After every action the watch

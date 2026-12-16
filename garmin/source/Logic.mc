@@ -46,6 +46,20 @@ module Logic {
         return num(st["today_work_h"]) == null ? label : label + " · " + hours(st["today_work_h"]) + " h";
     }
 
+    //! A copy of d without key. The two-line glance drops today's total ("h" / "today_work_h")
+    //! from its top line, since the second line shows it.
+    (:glance)
+    function without(d as Dictionary, key as String) as Dictionary {
+        var r = {} as Dictionary;
+        var ks = d.keys();
+        for (var i = 0; i < ks.size(); i++) {
+            if (!key.equals(ks[i])) {
+                r[ks[i]] = d[ks[i]];
+            }
+        }
+        return r;
+    }
+
     //! Hours with one decimal; anything that is not a number counts as 0.
     (:glance)
     function hours(h) as String {
@@ -225,14 +239,14 @@ module Logic {
         return "Today " + hm(todayH(st, adv)) + (x == null ? "" : " / " + hm(x));
     }
 
-    //! The glance's narrow form: "Today 4:38/7:00"; "" without today's total.
+    //! The glance's narrow form: "D 4:38/7:00"; "" without today's total.
     (:glance)
     function glanceToday(st as Dictionary, adv as Number) as String {
         if (num(st["today_work_h"]) == null) {
             return "";
         }
         var x = expectedH(st);
-        return "Today " + hm(todayH(st, adv)) + (x == null ? "" : "/" + hm(x));
+        return "D " + hm(todayH(st, adv)) + (x == null ? "" : "/" + hm(x));
     }
 
     //! Worked / expected today, clamped to 0..1; null without a target.
@@ -277,14 +291,14 @@ module Logic {
         return w - d;
     }
 
-    //! "Week 22:30 · -0:30" / "Week 24:30 · +1:30"; "" when the server did not send the week.
+    //! "W 22:30 · -0:30" / "W 24:30 · +1:30"; "" when the server did not send the week.
     function weekLine(st as Dictionary, adv as Number) as String {
         var b = weekBalance(st, adv);
         if (b == null) {
             return "";
         }
         var bal = hm(b);
-        return "Week " + hm(liveH(st, "week_work_h", adv)) + " · " + (bal.substring(0, 1).equals("-") ? bal : "+" + bal);
+        return "W " + hm(liveH(st, "week_work_h", adv)) + " · " + (bal.substring(0, 1).equals("-") ? bal : "+" + bal);
     }
 
     //! Seconds since the cache entry was received (receivedAt, wall clock epoch seconds), or null
