@@ -42,6 +42,20 @@ function testGlanceLine(logger as Logger) as Boolean {
 }
 
 (:test)
+function testSettledAt(logger as Logger) as Boolean {
+    // System.getTimer() counts ms since boot and goes negative after about 24.8 days
+    return check(logger, Logic.settledAt(1000, null), true)
+        & check(logger, Logic.settledAt(-2000000000, null), true)
+        & check(logger, Logic.settledAt(1000, 800), false)
+        & check(logger, Logic.settledAt(1300, 800), false)
+        & check(logger, Logic.settledAt(1301, 800), true)
+        & check(logger, Logic.settledAt(-1999999700, -2000000000), false)
+        & check(logger, Logic.settledAt(-1999999000, -2000000000), true)
+        & check(logger, Logic.settledAt(-2147483000, 2147483000), true)  // across the roll-over
+        & check(logger, Logic.settledAt(500, 1000), true);  // clock behind the mark: don't block
+}
+
+(:test)
 function testLocalDay(logger as Logger) as Boolean {
     return check(logger, Logic.localDay(86399, 0), 0)
         & check(logger, Logic.localDay(86400, 0), 1)

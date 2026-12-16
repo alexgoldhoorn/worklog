@@ -17,7 +17,7 @@ class MainView extends WatchUi.View {
     var fetching as Boolean;
     var acting as Boolean;
     var receivedAt as Number;
-    private var _navAt as Number;
+    private var _navAt as Number or Null;
     // two clients: WorklogClient keeps one callback, so a shared one let an action take a fetch's reply
     private var _statusClient as WorklogClient;
     private var _actionClient as WorklogClient;
@@ -41,7 +41,7 @@ class MainView extends WatchUi.View {
         fetching = false;
         acting = false;
         receivedAt = 0;
-        _navAt = -10000;
+        _navAt = null;
         _statusClient = new WorklogClient();
         _actionClient = new WorklogClient();
         _timer = null;
@@ -78,7 +78,7 @@ class MainView extends WatchUi.View {
     }
 
     function settled() as Boolean {
-        return System.getTimer() - _navAt > 500;
+        return Logic.settledAt(System.getTimer(), _navAt);
     }
 
     function onShow() as Void {

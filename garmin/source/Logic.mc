@@ -311,6 +311,18 @@ module Logic {
         return nowSec - receivedAt;
     }
 
+    //! Whether a key press at `now` (System.getTimer() ms) is past the 500 ms guard after the last
+    //! menu change at `navAt` (null: none yet). getTimer() counts from boot and goes negative after
+    //! about 24.8 days, so no fixed start value works: with -10000 the guard never passed then and
+    //! Select did nothing. A negative difference (roll-over or a clock behind the mark) never blocks.
+    function settledAt(now as Number, navAt as Number or Null) as Boolean {
+        if (navAt == null) {
+            return true;
+        }
+        var d = now - navAt;
+        return d > 500 || d < 0;
+    }
+
     //! Day number of an epoch time in local time; offset = System.getClockTime().timeZoneOffset
     //! (seconds east of UTC, DST included).
     (:glance)
