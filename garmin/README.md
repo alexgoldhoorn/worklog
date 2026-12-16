@@ -114,6 +114,14 @@ In the simulator:
   state or failure mode while it runs (for the stale-state, refresh and error checks).
 - If the app shows `No login` although `properties.xml` has defaults, an old saved settings file
   with empty values wins: delete `%TEMP%\com.garmin.connectiq\GARMIN\APPS\SETTINGS\*.SET` and relaunch.
+  The simulator stores every app it runs as `TEST.PRG` with settings in `TEST.SET`, so the settings
+  saved by one build (or by the unit tests) carry over to the next one.
+- Mock login without the settings dialog: the repo's `properties.xml` has empty defaults (the debug
+  build shows `No login`). Put a `properties.xml` with `http://127.0.0.1:8503` and any user/password
+  in the git-ignored `garmin/bin/mock/`, and `garmin/bin/mock.jungle` with
+  `base.resourcePath = ../resources/strings;../resources/drawables;../resources/settings;mock`
+  (paths are relative to the jungle file; an absolute `C:` path breaks the `;` list), then build
+  with `-f "garmin/monkey.jungle;garmin/bin/mock.jungle"` and delete `TEST.SET` before launching.
 
 ### Manual checks (simulator, then the watch)
 
