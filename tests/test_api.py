@@ -557,7 +557,8 @@ def test_brief_status_stopped(client):
     assert r.pop("breaks")[0] == "eat"
     assert r == {
         "state": "stopped", "date": "2026-10-20", "since": None, "elapsed_s": None,
-        "now": "2026-10-20T09:00:00", "type": None, "project": None, "today_work_h": 0.0, "resume": None}
+        "now": "2026-10-20T09:00:00", "type": None, "project": None, "today_work_h": 0.0, "resume": None,
+        "today_expected_h": 7.0, "week_work_h": 0.0, "week_due_h": 14.0}
 
 
 def test_brief_actions_and_resume(client, app):
@@ -568,8 +569,24 @@ def test_brief_actions_and_resume(client, app):
     assert (r["state"], r["type"], r["today_work_h"]) == ("break", "eat", 1.5)
     assert r["resume"] == {"type": "dev", "project": "acme"}
     assert r["now"] == "2026-10-20T10:30:00"
-    assert set(r) == {"state", "date", "since", "elapsed_s", "now", "type", "project", "today_work_h", "resume", "breaks"}
+    assert set(r) == {"state", "date", "since", "elapsed_s", "now", "type", "project", "today_work_h", "resume", "breaks",
+                      "today_expected_h", "week_work_h", "week_due_h"}
     assert client.post("/api/stop?brief=1", json={}).json()["state"] == "stopped"
+
+
+def test_brief_today_and_week_fields(client, app):
+    r = client.get("/api/status?brief=1").json()
+    assert (r["today_expected_h"], r["week_work_h"], r["week_due_h"]) == (7.0, 0.0, 14.0)
+    client.post("/api/start?brief=1", json={"project": "acme"})
+    app.state.clock = lambda: datetime(2026, 10, 20, 10, 30)
+    r = client.get("/api/status?brief=1").json()
+    assert (r["today_work_h"], r["week_work_h"]) == (1.5, 1.5)  # the running block counts live
+
+
+def test_brief_week_due_on_a_day_off(client):
+    assert client.put("/api/days/2026-10-20", json={"expected_h": 0}).status_code == 200
+    r = client.get("/api/status?brief=1").json()
+    assert (r["today_expected_h"], r["week_due_h"]) == (0.0, 7.0)
 
 
 def test_status_without_brief_unchanged(client):
@@ -758,7 +775,8 @@ def test_brief_resume_falls_back_to_previous_days(client, app):
     r = client.get("/api/status?brief=1").json()
     assert r["resume"] == {"type": "dev", "project": "acme"}
     assert r["now"] == "2026-10-20T09:00:00"
-    assert set(r) == {"state", "date", "since", "elapsed_s", "now", "type", "project", "today_work_h", "resume", "breaks"}
+    assert set(r) == {"state", "date", "since", "elapsed_s", "now", "type", "project", "today_work_h", "resume", "breaks",
+                      "today_expected_h", "week_work_h", "week_due_h"}
     assert r["breaks"][0] == "eat" and r["today_work_h"] == 0.0
 
 

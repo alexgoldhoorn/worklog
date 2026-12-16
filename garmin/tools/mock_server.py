@@ -9,8 +9,8 @@ request times out on the phone or in the simulator).
 A POST with expect_state that differs from the mock's state gets 409 {"error": "state changed",
 "state": <current>} and does nothing, like the server. To test it, change the state with curl
 (`curl -u a:b -X POST "http://127.0.0.1:8503/api/stop?brief=1"`) while the widget shows Working.
-Control: GET /ctl?state=working|break|stopped&fail=none|401|500|slow&delay=N changes the state or
-the failure mode of the running mock (e.g. to test the 409 path, or a slow reply, without a restart).
+Control: GET /ctl?state=working|break|stopped&fail=none|401|500|slow&delay=N&expected=H changes the
+state, the failure mode or today's expected hours of the running mock (e.g. to test the 409 path, or a slow reply, without a restart).
 In the simulator, switch off the HTTPS check and set serverUrl to http://127.0.0.1:8503.
 """
 import argparse
@@ -24,6 +24,9 @@ STATE = {"state": "stopped", "since": None, "started": None, "type": None, "proj
 BREAKS = ["eat", "walk", "sport"]  # the server puts its default break type first
 FAIL = None
 DELAY = 130
+EXPECTED_H = 7.0   # today's expected hours (/ctl?expected=0 for a day off)
+WEEK_BEFORE_H = 20.0  # hours worked earlier this week
+DUE_BEFORE_H = 14.0   # hours due on the earlier days of the week
 
 
 def brief() -> dict:
@@ -34,7 +37,8 @@ def brief() -> dict:
             "elapsed_s": int(running) if running is not None else None,
             "type": STATE["type"], "project": STATE["project"],
             "today_work_h": round(work / 3600, 2), "resume": STATE["resume"],
-            "breaks": BREAKS}
+            "breaks": BREAKS, "today_expected_h": EXPECTED_H,
+            "week_work_h": round(WEEK_BEFORE_H + work / 3600, 2), "week_due_h": DUE_BEFORE_H + EXPECTED_H}
 
 
 def close_block():
@@ -69,9 +73,9 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
-        # Control route (not part of the server API): /ctl?state=working|break|stopped&fail=none|500|slow|401&delay=N
+        # Control route (not part of the server API): /ctl?state=working|break|stopped&fail=none|500|slow|401&delay=N&expected=H
         if self.path.startswith("/ctl"):
-            global FAIL, DELAY
+            global FAIL, DELAY, EXPECTED_H
             from urllib.parse import urlparse, parse_qs
             q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
             if "state" in q:
@@ -83,6 +87,8 @@ class Handler(BaseHTTPRequestHandler):
                 FAIL = None if q["fail"] == "none" else q["fail"]
             if "delay" in q:
                 DELAY = int(q["delay"])
+            if "expected" in q:
+                EXPECTED_H = float(q["expected"])
             print("CTL", q, flush=True)
             self.reply(200, {"ok": True, "state": STATE["state"], "fail": FAIL})
             return

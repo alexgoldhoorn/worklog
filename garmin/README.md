@@ -4,8 +4,14 @@ A widget with a glance for the Forerunner 965. The glance shows the timer state 
 time (`Working 2:14 · acme`, `On break 0:12`, `Stopped · 6.5 h`). It shows the last answer at once
 (cached in `Application.Storage`, elapsed time advanced from the stored time, trailing ` ?` when
 older than 10 minutes or when the refresh failed; the project is dropped from such a line because
-the glance is only about 16 characters wide and would cut the `?` off) and replaces it when the fetch answers. Opening it shows the state with a
-ticking clock, and Select (button or tap) opens Start / Pause / Stop. After every action the watch
+the glance is only about 16 characters wide and would cut the `?` off) and replaces it when the fetch answers. Opening it shows the state and project, the
+current block's ticking clock (when stopped: today's total), `Today 4:38 / 7:00` with a progress bar,
+`done ~17:42` while working (`+0:20 over` past the target, `2:22 left` on a break) and `Week 22:30 · -0:30`
+(week worked against the hours due up to today; green when ahead). Lines the server does not send are left
+out, and on a day without a target there is no bar or done-at. When the glance is tall enough it shows a
+second line, `Today 4:38/7:00`. Select (button or tap) opens Start / Pause / Stop at once, also before the
+phone has answered (the widget starts from the cached state); while an action is being sent a press shows
+`Sending…`. After every action the watch
 shows what the server returned, with one short vibration on success and three on failure.
 
 It is sideloaded only and does no background work: it fetches when the glance or widget is shown.
@@ -25,7 +31,10 @@ It is sideloaded only and does no background work: it fetches when the glance or
 
 The server side is `?brief=1` on `GET /api/status` and `POST /api/start|pause|stop`
 (`worklog/web/api.py`, `_brief`). Its payload is
-`{state, date, since, elapsed_s, now, type, project, today_work_h, resume, breaks}`. `now` is the server's
+`{state, date, since, elapsed_s, now, type, project, today_work_h, resume, breaks, today_expected_h,
+week_work_h, week_due_h}`. `today_expected_h` is today's expected hours, `week_work_h` the ISO week's worked
+hours including the running block, and `week_due_h` the expected hours of the week's days up to and including
+today; the week balance the watch shows is `week_work_h - week_due_h`. `now` is the server's
 wall clock; the watch does not use it (the Android widget does, for actions it queues offline). `resume` is the latest
 work block today, else the latest of the previous 14 days: Start sends its type and project, so starting
 after a break (or the next morning) continues the same project. `breaks` lists the break types (the server's default first,
@@ -37,8 +46,8 @@ it, the server answers 409 `{"error": "state changed"}` and does nothing; the wa
 `Changed elsewhere`, vibrates the failure pattern, fetches the real state, and does not retry. After any
 other failed action it also fetches the status again (a timeout may have happened after the server
 acted), keeping the error text on screen. The open widget refreshes the status every 60 s (not while a
-request is in flight), redraws only when the minute shown changes (10 s tick), and a 30 s watchdog clears
-the busy state if no reply ever arrives (`Timed out`; if it was an action that timed out, the
+request is in flight), redraws only when the minute shown changes (10 s tick), and 30 s watchdogs clear
+the fetching and sending states if no reply ever arrives (`Timed out`; if it was an action that timed out, the
 status is fetched again, once, keeping the message).
 
 Error texts: `Needs https://` (-1001, or a non-https URL configured), `Login required` (401),
@@ -76,7 +85,7 @@ PowerShell:
 
 ```powershell
 $sdk = "$env:APPDATA\Garmin\ConnectIQ\Sdks\connectiq-sdk-win-9.3.0-2026-10-20-95888f262\bin"
-& "$sdk\monkeydo.bat" garmin\bin\test.prg fr965 /t   # unit tests: expect PASSED (passed=16)
+& "$sdk\monkeydo.bat" garmin\bin\test.prg fr965 /t   # unit tests: expect PASSED (passed=22)
 & "$sdk\monkeydo.bat" garmin\bin\worklog.prg fr965   # the widget; it opens as the glance
 ```
 

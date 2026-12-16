@@ -101,6 +101,10 @@ def brief(conn, now: datetime, holidays, notices, settings) -> dict:
     bt = db.break_types(conn)
     blk = st["block"]
     running = live_min(st, now, now.date())
+    wstart, _ = model.week_bounds(model.week_key(today))
+    week = _week(conn, now, today, holidays, live_min(st, now, _date.fromisoformat(wstart)))
+    due = [d["expected_h"] for d in week["days"] if d["date"] <= today]
+    today_expected = next((d["expected_h"] for d in week["days"] if d["date"] == today), 0.0)
     return {"state": st["state"], "date": st["date"], "since": st["since"], "elapsed_s": st["elapsed_s"],
             # the server's wall clock, so a client can stamp `at` on actions it queues while offline
             "now": now.replace(microsecond=0).isoformat(),
@@ -108,7 +112,11 @@ def brief(conn, now: datetime, holidays, notices, settings) -> dict:
             "today_work_h": round(reports.day_totals(conn, today, bt)["work_h"] + running / 60, 2),
             "resume": resume(conn, now, bt),
             # break types for the watch's Pause picker: the default break first, then by recent use
-            "breaks": chips(conn, now.date(), bt)["break_types"]}
+            "breaks": chips(conn, now.date(), bt)["break_types"],
+            # for the watch's today/week lines: week balance = week_work_h - week_due_h (days up to today)
+            "today_expected_h": round(float(today_expected), 2),
+            "week_work_h": round(week["worked_h_live"], 2),
+            "week_due_h": round(float(sum(due)), 2)}
 
 
 _EMPTY_WEEK = {"worked_h": 0.0, "other_h": 0.0, "expected_h": 0.0, "extra_h": 0.0,

@@ -28,8 +28,11 @@
   },
   "since": "09:00",
   "state": "working",
+  "today_expected_h": 7.0,
   "today_work_h": 0.5,
-  "type": "dev"
+  "type": "dev",
+  "week_due_h": 14.0,
+  "week_work_h": 6.5
  },
  "brief_past_stop": {
   "breaks": [
@@ -60,8 +63,11 @@
   },
   "since": "09:00",
   "state": "working",
+  "today_expected_h": 7.0,
   "today_work_h": 9.17,
-  "type": "dev"
+  "type": "dev",
+  "week_due_h": 14.0,
+  "week_work_h": 15.17
  },
  "day_2026-10-12": {
   "blocks": [
