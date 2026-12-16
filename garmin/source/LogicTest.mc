@@ -34,7 +34,47 @@ function testGlanceLine(logger as Logger) as Boolean {
         & check(logger, Logic.glanceLine({"state" => "working", "elapsed_s" => 8040, "project" => null}), "Working 2:14")
         & check(logger, Logic.glanceLine({"state" => "break", "elapsed_s" => 720, "project" => null}), "On break 0:12")
         & check(logger, Logic.glanceLine({"state" => "stopped", "elapsed_s" => null, "today_work_h" => 6.5}), "Stopped · 6.5 h")
-        & check(logger, Logic.glanceLine({"state" => "stopped", "elapsed_s" => null, "today_work_h" => 0}), "Stopped · 0.0 h");
+        & check(logger, Logic.glanceLine({"state" => "stopped", "elapsed_s" => null, "today_work_h" => 0}), "Stopped · 0.0 h")
+        & check(logger, Logic.glanceLine({"state" => "stopped", "elapsed_s" => null}), "Stopped")
+        & check(logger, Logic.glanceLine(Logic.without({"state" => "stopped", "today_work_h" => 6.5}, "today_work_h")), "Stopped")
+        & check(logger, Logic.glanceLine(Logic.without({"state" => "working", "elapsed_s" => 8040, "project" => "acme", "today_work_h" => 6.5}, "today_work_h")), "Working 2:14 · acme")
+        & check(logger, Logic.cachedLine(Logic.without({"s" => "stopped", "t" => 1000, "h" => 6.5}, "h"), 9000, false), "Stopped ?");
+}
+
+(:test)
+function testLocalDay(logger as Logger) as Boolean {
+    return check(logger, Logic.localDay(86399, 0), 0)
+        & check(logger, Logic.localDay(86400, 0), 1)
+        & check(logger, Logic.localDay(82799, 3600), 0)
+        & check(logger, Logic.localDay(82800, 3600), 1)
+        & check(logger, Logic.localDay(90000, -7200), 0);
+}
+
+(:test)
+function testCacheForToday(logger as Logger) as Boolean {
+    // stored at 23:53:20 UTC; the day figures belong to that day only
+    var c = Logic.cacheOf({"state" => "stopped", "elapsed_s" => null, "today_work_h" => 6.5,
+        "today_expected_h" => 7.0, "week_work_h" => 22.5, "week_due_h" => 23.0,
+        "resume" => {"type" => "dev"}}, 86000);
+    var same = Logic.cacheForToday(c, 86300, 0);
+    var next = Logic.cacheForToday(c, 86500, 0);
+    // UTC+0:05: stored 23:58:20 local, now 00:01:40 local, still the same UTC day
+    var nextLocal = Logic.cacheForToday(c, 86200, 300);
+    var noTime = Logic.cacheForToday({"s" => "stopped", "h" => 6.5}, 86300, 0);
+    var back = Logic.cacheForToday(c, 85000, 0);  // clock went backwards
+    var st = Logic.statusFromCache(next);
+    return check(logger, same["h"], 6.5) & check(logger, same["w"], 22.5)
+        & check(logger, next["h"], null) & check(logger, next["x"], null)
+        & check(logger, next["w"], null) & check(logger, next["d"], null)
+        & check(logger, next["s"], "stopped") & check(logger, next["t"], 86000)
+        & check(logger, (next["r"] as Dictionary)["type"], "dev")
+        & check(logger, nextLocal["h"], null)
+        & check(logger, noTime["h"], null) & check(logger, back["h"], null)
+        & check(logger, c["h"], 6.5)  // the stored entry is not changed
+        & check(logger, Logic.cachedLine(next, 86500, false), "Stopped")
+        & check(logger, Logic.todayLine(st, 0), "") & check(logger, Logic.glanceToday(st, 0), "")
+        & check(logger, Logic.todayFraction(st, 0), null) & check(logger, Logic.doneLine(st, 0, 5), "")
+        & check(logger, Logic.weekLine(st, 0), "");
 }
 
 (:test)
@@ -208,8 +248,9 @@ function testTodayLine(logger as Logger) as Boolean {
         & check(logger, Logic.todayLine(brk, 600), "Today 4:38 / 7:00")
         & check(logger, Logic.todayLine({"state" => "working", "today_work_h" => 1.166, "today_expected_h" => 0}, 0), "Today 1:10")
         & check(logger, Logic.todayLine({"state" => "stopped", "today_work_h" => 6.5}, 0), "Today 6:30")
-        & check(logger, Logic.glanceToday(testSt(), 0), "Today 4:38/7:00")
-        & check(logger, Logic.glanceToday({"state" => "stopped", "today_work_h" => 6.5}, 0), "Today 6:30");
+        & check(logger, Logic.todayLine({"state" => "working", "today_expected_h" => 7.0}, 0), "")
+        & check(logger, Logic.glanceToday(testSt(), 0), "D 4:38/7:00")
+        & check(logger, Logic.glanceToday({"state" => "stopped", "today_work_h" => 6.5}, 0), "D 6:30");
 }
 
 (:test)
@@ -236,10 +277,10 @@ function testDoneLine(logger as Logger) as Boolean {
 (:test)
 function testWeekLine(logger as Logger) as Boolean {
     var b = Logic.weekBalance(testSt(), 0);
-    return check(logger, Logic.weekLine(testSt(), 0), "Week 22:30 · -0:30")
-        & check(logger, Logic.weekLine(testSt(), 3600), "Week 23:30 · +0:30")
-        & check(logger, Logic.weekLine({"state" => "stopped", "week_work_h" => 24.5, "week_due_h" => 23.0}, 0), "Week 24:30 · +1:30")
-        & check(logger, Logic.weekLine({"state" => "stopped", "week_work_h" => 23.0, "week_due_h" => 23.0}, 0), "Week 23:00 · +0:00")
+    return check(logger, Logic.weekLine(testSt(), 0), "W 22:30 · -0:30")
+        & check(logger, Logic.weekLine(testSt(), 3600), "W 23:30 · +0:30")
+        & check(logger, Logic.weekLine({"state" => "stopped", "week_work_h" => 24.5, "week_due_h" => 23.0}, 0), "W 24:30 · +1:30")
+        & check(logger, Logic.weekLine({"state" => "stopped", "week_work_h" => 23.0, "week_due_h" => 23.0}, 0), "W 23:00 · +0:00")
         & check(logger, Logic.weekLine({"state" => "stopped"}, 0), "")
         & check(logger, b != null && b < -0.49 && b > -0.51, true)
         & check(logger, Logic.weekBalance({"state" => "stopped", "week_work_h" => 1.0}, 0), null);
@@ -255,7 +296,7 @@ function testStatusFromCache(logger as Logger) as Boolean {
     return check(logger, st["state"], "working") & check(logger, st["elapsed_s"], 60)
         & check(logger, st["type"], "dev") & check(logger, st["project"], "acme")
         & check(logger, Logic.todayLine(st, 0), "Today 4:38 / 7:00")
-        & check(logger, Logic.weekLine(st, 0), "Week 22:30 · -0:30")
+        & check(logger, Logic.weekLine(st, 0), "W 22:30 · -0:30")
         & check(logger, Logic.startBody(st)["project"], "acme")
         & check(logger, Logic.breakChoices(st).size(), 2)
         & check(logger, old["state"], "stopped") & check(logger, old["today_expected_h"], null)
