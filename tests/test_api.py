@@ -199,6 +199,23 @@ def test_invoice(client):
     assert [r["date"] for r in rows][0] == "2026-10-01" and any(r["worked"] for r in rows)
 
 
+def test_invoice_forecast_adds_the_hours_still_expected_and_skips_days_off(client):
+    client.put("/api/settings", json={"rate": 80, "rate_unit": "h"})
+    client.post("/api/blocks", json={"date": "2026-10-19", "start": "09:00", "end": "17:00", "type": "dev"})
+    client.post("/api/blocks", json={"date": "2026-10-20", "start": "08:00", "end": "09:00", "type": "dev"})
+    assert client.put("/api/days/2026-10-26", json={"expected_h": 0, "reason": "vacation"}).status_code == 200
+    f = client.get("/api/invoice/forecast", params={"month": "2026-10"}).json()
+    # today (Tue 20th, 09:00): 6 h of its 7 left; then 21-23, 27-30 at 7 h; the 26th is a day off
+    assert (f["worked_h"], f["billable_h"]) == (9.0, 9.0)
+    assert (f["remaining_h"], f["remaining_days"]) == (55.0, 8)
+    assert (f["predicted_h"], f["predicted_billable_h"], f["predicted_amount"]) == (64.0, 64.0, 5120.0)
+    past = client.get("/api/invoice/forecast", params={"month": "2026-09"}).json()
+    assert past["remaining_h"] == 0 and past["predicted_h"] == past["worked_h"]
+    client.put("/api/settings", json={"rate": None})
+    assert client.get("/api/invoice/forecast", params={"month": "2026-10"}).json()["predicted_amount"] is None
+    assert client.get("/api/invoice/forecast", params={"month": "2026-13"}).status_code == 400
+
+
 def test_concurrent_status_requests(client):
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(8) as ex:

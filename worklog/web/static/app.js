@@ -1761,12 +1761,22 @@ function countsLine(c) {
     + (c.offDays > 0 ? ` (${c.offDays} on non-workable days)` : "");
 }
 
+// the month-end prediction: worked so far + the hours still expected (days off expect none);
+// only while some of the month is still to come
+function forecastLine(f) {
+  if (!f || !(f.remaining_h > 0)) return "";
+  const money = f.predicted_amount != null ? ` · ${fmtEur(f.predicted_amount)}` : "";
+  return `Month end, predicted: ${fmtH(f.predicted_h)}${money} (${fmtH(f.worked_h)} so far + ${fmtH(f.remaining_h)} expected`
+    + ` on ${f.remaining_days} day${f.remaining_days === 1 ? "" : "s"} to come; days off count 0)`;
+}
+
 async function loadInvoice() {
   const month = $("invoice").value;
   const current = invoiceSeq();
   if (!month) { $("invoice-table").replaceChildren(); return; }
   try {
-    const rows = await api("GET", `/api/invoice?month=${month}`);
+    const [rows, fc] = await Promise.all([api("GET", `/api/invoice?month=${month}`),
+      api("GET", `/api/invoice/forecast?month=${month}`).catch(() => null)]);
     if (!current()) return;
     reportNotice("invoice", null);
     const priced = rows.some((r) => r.amount != null);
@@ -1789,6 +1799,8 @@ async function loadInvoice() {
       priced ? el("td", { class: "num" }, el("b", { text: fmtEur(sum("amount")) })) : null);
     $("invoice-table").replaceChildren(el("thead", {}, head), el("tbody", {}, body), el("tfoot", {}, foot));
     $("invoice-counts").textContent = rows.length ? countsLine(invoiceCounts(rows)) : "";
+    const fl = forecastLine(fc);
+    $("invoice-forecast").textContent = fl; $("invoice-forecast").hidden = !fl;
   } catch (err) { if (current()) reportNotice("invoice", err.message); }
 }
 

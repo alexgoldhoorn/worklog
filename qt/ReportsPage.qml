@@ -36,6 +36,14 @@ ScrollView {
         return { worked: past.reduce((a, r) => a + r.worked_h, 0), expected: past.reduce((a, r) => a + r.expected_h, 0),
                  amount: past.reduce((a, r) => a + (r.amount || 0), 0) }
     }
+    // the month-end prediction, as the web: worked so far + the hours still expected (days off expect none)
+    function forecastLine(f) {
+        if (!f || !(f.remaining_h > 0))
+            return ""
+        const money = f.predicted_amount !== null && f.predicted_amount !== undefined ? " · " + Api.fmtEur(f.predicted_amount) : ""
+        return qsTr("Month end, predicted: %1%2 (%3 so far + %4 expected on %n day(s) to come; days off count 0)", "", f.remaining_days)
+               .arg(Api.fmtH(f.predicted_h)).arg(money).arg(Api.fmtH(f.worked_h)).arg(Api.fmtH(f.remaining_h))
+    }
     function countsLine(c) {
         return qsTr("%1 days · %2 workable · %3 expected · %4 worked").arg(c.days).arg(c.workable).arg(c.expected).arg(c.worked)
                + (c.offDays > 0 ? qsTr(" (%1 on non-workable days)").arg(c.offDays) : "")
@@ -48,6 +56,7 @@ ScrollView {
     property string invoiceMonth: Api.today().slice(0, 7)
     property string rangeError: ""
     property var invoice: []
+    property var invoiceForecast: null
     property string error: ""
     property string heatError: ""
     property string exportMessage: ""
@@ -121,6 +130,13 @@ ScrollView {
         }, function (e) {
             if (id === page?.invoiceReq)
                 page.error = e
+        })
+        Api.request("GET", "/api/invoice/forecast?month=" + invoiceMonth, undefined, function (r) {
+            if (id === page?.invoiceReq)
+                page.invoiceForecast = r
+        }, function () {
+            if (id === page?.invoiceReq)
+                page.invoiceForecast = null
         })
     }
 
@@ -594,6 +610,13 @@ ScrollView {
             Label {
                 visible: page.invoice.length > 0
                 text: page.countsLine(page.invoiceCounts(page.invoice))
+                color: Api.muted
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+            Label {
+                visible: text !== ""
+                text: page.forecastLine(page.invoiceForecast)
                 color: Api.muted
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true

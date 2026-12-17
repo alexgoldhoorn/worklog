@@ -175,6 +175,25 @@ def invoice_days(conn, month_key: str, holidays, today: _date) -> list[dict]:
     return day_rows(conn, first.isoformat(), last.isoformat(), holidays, today)
 
 
+def invoice_forecast(conn, month_key: str, holidays, today: _date) -> dict:
+    """The month's predicted total: hours worked so far plus the hours still expected (the rest of
+    today's expectation and every later day's). Days off and holidays expect 0 h, so they add nothing.
+    The hours still to come are counted billable at the rate: an estimate, not a promise."""
+    rows = invoice_days(conn, month_key, holidays, today)
+    t = today.isoformat()
+    worked = sum(r["worked_h"] for r in rows)
+    billable = sum(r["billable_h"] for r in rows)
+    left = [(r["date"], r["expected_h"] if r["future"] else max(0.0, r["expected_h"] - r["worked_h"]))
+            for r in rows if r["date"] >= t]
+    remaining = sum(h for _, h in left)
+    rate = rate_per_h(conn)
+    return {"month": month_key, "worked_h": round(worked, 2), "billable_h": round(billable, 2),
+            "remaining_h": round(remaining, 2), "remaining_days": sum(1 for _, h in left if h > 0),
+            "predicted_h": round(worked + remaining, 2),
+            "predicted_billable_h": round(billable + remaining, 2),
+            "predicted_amount": amount(billable + remaining, rate)}
+
+
 # where an expectation comes from when nobody set it: these never make a day off
 _UNSET_SOURCES = ("default", "before-first", "holiday")
 

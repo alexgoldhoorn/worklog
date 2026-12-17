@@ -828,6 +828,14 @@ def invoice(month: str, c: Ctx = Depends(ctx)):
     return reports.invoice_days(c.conn, month, c.holidays, c.today)
 
 
+@router.get("/api/invoice/forecast")
+def invoice_forecast(month: str, c: Ctx = Depends(ctx)):
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
+        raise ApiError(f"invalid month: {month!r} (expected YYYY-MM)")
+    c.auto_close()
+    return reports.invoice_forecast(c.conn, month, c.holidays, c.today)
+
+
 # ---- expected days ----------------------------------------------------------
 
 @router.get("/api/days")
