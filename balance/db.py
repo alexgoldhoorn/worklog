@@ -99,6 +99,7 @@ def get_settings(conn) -> dict:
 
 _TIME_SETTINGS = ("hard_stop", "run_slot")
 _NUMBER_SETTINGS = ("week_hours_min", "week_hours_max")
+_FLAG_SETTINGS = ("hard_stop_on",)
 
 
 def normalise_setting(key: str, value) -> str:
@@ -106,6 +107,13 @@ def normalise_setting(key: str, value) -> str:
     these, so a bad value stored here would break the Day page and the gate job."""
     if key not in DEFAULT_SETTINGS:
         raise ValueError(f"unknown setting {key}")
+    if key in _FLAG_SETTINGS:
+        text = str(value).strip().lower()
+        if value is True or text in ("1", "true", "on", "yes"):
+            return "1"
+        if value is False or text in ("0", "false", "off", "no"):
+            return "0"
+        raise ValueError(f"{key} must be on or off")
     if isinstance(value, bool) or not isinstance(value, (str, int, float)):
         raise ValueError(f"{key} must be a string or number")
     text = str(value).strip()

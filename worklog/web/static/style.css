@@ -669,6 +669,7 @@ body[data-page="day"] main, body[data-page="week"] main { max-width: 1240px; }
 .settings { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .settings .srow { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 260px); gap: 10px; align-items: center; font-size: .9rem; color: var(--fg); }
 .settings .srow input { width: 100%; }
+.settings .srow input[type="checkbox"] { width: auto; justify-self: start; }
 .th-short { display: none; }
 button.help { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; min-height: 0; padding: 0; margin-left: 6px; border-radius: 50%; border: 1px solid var(--line); background: none; font-size: .7rem; font-weight: 600; line-height: 1; color: var(--muted); cursor: help; vertical-align: middle; text-transform: none; letter-spacing: 0; flex: none; }
 button.help:hover, button.help:focus-visible { color: var(--fg); border-color: var(--muted); }

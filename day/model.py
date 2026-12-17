@@ -318,7 +318,8 @@ def _work(ctx, src, timeline, tasks, unknown: bool, is_today: bool) -> dict:
             "week_h": round(float(ctx.worklog_status.get("week", {}).get("worked_h_live", 0.0)), 2),
             "today_h": round(float(ctx.worklog_status.get("today", {}).get("work_h_live", 0.0)), 2) if is_today else None,
             "band": [float(s.get("week_hours_min", 30)), float(s.get("week_hours_max", 35))],
-            "hard_stop": hard_stop, "left_before_stop_h": None if unknown else round(left, 2),
+            "hard_stop": hard_stop, "hard_stop_on": str(s.get("hard_stop_on", "1")) != "0",
+            "left_before_stop_h": None if unknown else round(left, 2),
             "top3": tasks, "milestones": ms,
             "meetings_left": None if unknown else len([w for w in ahead if _hm(w["start"]) >= now_m])}
 

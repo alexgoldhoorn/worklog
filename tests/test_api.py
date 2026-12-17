@@ -517,6 +517,15 @@ def test_status_carries_hard_stop_and_minutes_past_it(client, app):
     assert client.get("/api/status").json()["past_stop_min"] is None
 
 
+def test_hard_stop_off_means_no_stop_and_no_past_stop(client, app):
+    assert client.put("/api/balance/settings", json={"hard_stop_on": "0"}).status_code == 200
+    app.state.clock = lambda: datetime(2026, 10, 20, 21, 0)
+    s = client.post("/api/start", json={"type": "dev"}).json()
+    assert s["hard_stop"] is None and s["past_stop_min"] is None
+    client.put("/api/balance/settings", json={"hard_stop_on": "1"})
+    assert client.get("/api/status").json()["past_stop_min"] == 180
+
+
 def test_past_stop_counts_from_the_stop_not_the_start(client, app):
     app.state.clock = lambda: datetime(2026, 10, 20, 21, 3)
     assert client.post("/api/start", json={}).json()["past_stop_min"] == 183

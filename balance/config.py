@@ -56,6 +56,7 @@ DEFAULT_RULES = {
 
 DEFAULT_SETTINGS = {
     "hard_stop": "18:00",
+    "hard_stop_on": "1",          # "0": no nudge, no amber, no Hard stop blocks, no evening signal
     "run_slot": "07:30",
     "run_alt_slots": "13:00,18:00",
     "week_hours_min": "30",
@@ -64,6 +65,14 @@ DEFAULT_SETTINGS = {
     "todoist_project": "",
     "milestone_label": "milestone",
 }
+
+
+
+def hard_stop_on(settings: dict) -> bool:
+    """Whether the hard stop is enforced. Off keeps `hard_stop` as the end of the planned workday
+    (hours left, slot checks) but drops the nudge, the past-stop state, the proposed Hard stop
+    blocks and the evenings signal of the load check."""
+    return str(settings.get("hard_stop_on", "1")) != "0"
 
 
 def rules_path() -> str:

@@ -72,7 +72,10 @@ or the API.
   overnight is closed. `calendar_auto_add` (off by default) adds a work-calendar meeting of
   today as a meeting block once it is over, if it falls inside logged time; deleting such a
   block is final, it is not added again.
-- **Planner** (`GET`/`PUT /api/balance/settings`, the Week page): `hard_stop` (`18:00`),
+- **Planner** (`GET`/`PUT /api/balance/settings`, the Week page): `hard_stop_on` (`1`; `0`
+  switches the hard stop off: `/api/status` then carries `hard_stop: null`, so no amber and no
+  evening nudge, the Sunday proposal adds no Hard stop blocks, and evening work is no load
+  signal; `hard_stop` still ends the planned workday for hours left and slot checks), `hard_stop` (`18:00`),
   `run_slot` (`07:30`), `run_alt_slots`, `week_hours_min`, `week_hours_max`,
   `gcal_calendar` (the calendar the approved blocks are mirrored to, default `Agent`),
   `todoist_project`, `milestone_label`.

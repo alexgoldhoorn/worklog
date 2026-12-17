@@ -191,7 +191,8 @@ ScrollView {
         if (!w)
             return ""
         return (w.left_before_stop_h === null || w.left_before_stop_h === undefined) && !(w.status && w.status.state === "working" && w.status.past_stop_min > 0)
-               ? qsTr("work calendar unknown") : qsTr("stop %1").arg(w.hard_stop)
+               ? qsTr("work calendar unknown")
+               : w.hard_stop_on === false ? qsTr("planned until %1").arg(w.hard_stop) : qsTr("stop %1").arg(w.hard_stop)
     }
     function fmtDate(iso) { return Api.parseDate(iso).toLocaleDateString(Api.locale, "ddd d MMM") }
 
@@ -1045,7 +1046,8 @@ ScrollView {
                 }
             }
             StatTile {
-                caption: page.overStop ? qsTr("Past stop") : qsTr("Before stop")
+                caption: page.overStop ? qsTr("Past stop")
+                         : page.day && page.day.work && page.day.work.hard_stop_on === false ? qsTr("Left today") : qsTr("Before stop")
                 value: page.stopTile(page.day)
                 sub: page.stopNote(page.day)
                 ink: page.overStop ? Api.errorColor : Api.fg

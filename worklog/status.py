@@ -47,7 +47,8 @@ def live_min(st: dict, now: datetime, since: _date) -> int:
 
 
 def hard_stop(settings) -> str | None:
-    """The balance store's hard stop ("HH:MM"), or None when there is no store."""
+    """The balance store's hard stop ("HH:MM"), or None when there is no store or the stop is
+    switched off (`hard_stop_on` "0"): then no past-stop state, so no amber and no nudge."""
     path = settings.balance_db_path
     if not path or not os.path.exists(path):
         return None
@@ -55,9 +56,12 @@ def hard_stop(settings) -> str | None:
         from balance import db as bdb  # lazy: day.web imports the web layer
         conn = bdb.connect(path, check_same_thread=False, readonly=True)
         try:
-            v = bdb.get_settings(conn).get("hard_stop")
+            s = bdb.get_settings(conn)
         finally:
             conn.close()
+        if str(s.get("hard_stop_on", "1")) == "0":
+            return None
+        v = s.get("hard_stop")
         return v if v and is_hhmm(v) else None
     except Exception:
         return None

@@ -91,7 +91,7 @@
       // the header row above is hidden on phones, where each day becomes a list: repeat the day inside the column
       const dh = document.createElement("div"); dh.className = "dayhd" + (d === todayIso ? " today" : ""); dh.innerHTML = dayHead(d); col.appendChild(dh);
       const isWeekday = new Date(d + "T00:00").getDay() % 6 !== 0;
-      if (isWeekday) { const l = document.createElement("div"); l.className = "stopline"; l.style.top = (hm(hardStop) - H0) * PX + "px"; l.title = "hard stop " + hardStop; col.appendChild(l); }
+      if (isWeekday && data.settings.hard_stop_on !== "0") { const l = document.createElement("div"); l.className = "stopline"; l.style.top = (hm(hardStop) - H0) * PX + "px"; l.title = "hard stop " + hardStop; col.appendChild(l); }
       if (d === todayIso) { const l = document.createElement("div"); l.className = "nowline"; l.style.top = (nowD.getHours() + nowD.getMinutes() / 60 - H0) * PX + "px"; col.appendChild(l); }
       // overlapping events share the column side by side (lanes), so none hides another;
       // appended in start order so the phone list (static flow) reads top to bottom
@@ -230,7 +230,8 @@
   function renderSettings(s) {
     const f = $("#settings");
     const HHMM = 'class="time" pattern="([01][0-9]|2[0-3]):[0-5][0-9]"';
-    const fields = [["hard_stop", "Hard stop", "text", "24h. Work past this time counts as an evening for the load check; the proposed Hard stop blocks start here.", HHMM],
+    const fields = [["hard_stop_on", "Hard stop on", "checkbox", "Off: no evening nudge, no amber past the stop, no proposed Hard stop blocks, and evening work does not count against the load check. The time below still ends the planned workday.", ""],
+      ["hard_stop", "Hard stop", "text", "24h. Work past this time counts as an evening for the load check; the proposed Hard stop blocks start here.", HHMM],
       ["run_slot", "Run slot", "text", "24h. Where the Sunday proposal puts a planned run.", HHMM],
       ["run_alt_slots", "Run fallback slots", "text", "24h, comma-separated. Tried in order when the run slot clashes with a work meeting.", ""],
       ["week_hours_min", "Normal week: from (h)", "text", "Hours worked in 7 days that the load check treats as normal; more than the top counts as too much. Not the full week of Settings, which Balance and Reports use.", 'inputmode="decimal"'],
@@ -238,12 +239,13 @@
       ["gcal_calendar", "Google calendar", "text", "Approved blocks are mirrored to this calendar (primary with a 🛡 prefix until it exists).", ""],
       ["todoist_project", "Todoist project", "text", "Where the top 3 and milestones come from.", ""],
       ["milestone_label", "Milestone label", "text", "Milestones are dated Todoist tasks in that project carrying this label; they are not stored here.", ""]];
-    f.innerHTML = fields.map(([k, l, t, help, extra]) => `<label class="srow"><span class="sl">${l}${help ? ` <span class="help" title="${esc(help)}" tabindex="0">?</span>` : ""}</span><input name="${k}" type="${t}" ${extra} value="${esc(s[k] ?? "")}"></label>`).join("")
+    f.innerHTML = fields.map(([k, l, t, help, extra]) => `<label class="srow"><span class="sl">${l}${help ? ` <span class="help" title="${esc(help)}" tabindex="0">?</span>` : ""}</span>${t === "checkbox" ? `<input name="${k}" type="checkbox" ${s[k] !== "0" ? "checked" : ""}>` : `<input name="${k}" type="${t}" ${extra} value="${esc(s[k] ?? "")}">`}</label>`).join("")
       + '<div class="hint wide">Stored in the settings table of balance.db; the load check and the Sunday proposal read them on their next run. Hover the ? for what each one does.</div><button class="save small primary" type="submit">Save</button>';
     wl.bindTimes(f);
     f.onsubmit = async (e) => {
       e.preventDefault();
       const body = Object.fromEntries(new FormData(f).entries());
+      body.hard_stop_on = f.elements.hard_stop_on.checked ? "1" : "0";   // an unticked box is not in FormData
       for (const k of ["week_hours_min", "week_hours_max"]) {   // "7,5" and "7.5" alike
         const n = wl.parseNum(body[k]);
         if (!Number.isFinite(n)) { notice(`${k === "week_hours_min" ? "Week hours min" : "Week hours max"} must be a number`, "error"); return; }

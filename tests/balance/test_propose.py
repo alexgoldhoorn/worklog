@@ -24,6 +24,11 @@ def test_runs_and_hard_stops():
     assert len(stops) == 5 and stops[0]["start"] == "18:00"
 
 
+def test_hard_stop_off_proposes_no_stop_blocks():
+    out = plan_blocks(DAYS, PLAN, [], {**SETTINGS, "hard_stop_on": "0"}, [])
+    assert [b["kind"] for b in out] == ["run", "run", "run"]
+
+
 def test_clash_moves_to_next_slot_and_notes_when_none_fits():
     busy = [{"date": "2026-11-09", "start": "07:00", "end": "09:00", "title": "standup"}]
     out = plan_blocks(DAYS[:1], PLAN, busy, SETTINGS, [])

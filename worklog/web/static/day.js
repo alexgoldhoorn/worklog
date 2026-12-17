@@ -378,9 +378,9 @@
     $("tile-worked").textContent = today; $("tile-worked-of").textContent = of;
     $("tile-worked").classList.toggle("over", over);
     $("stop-tile").classList.toggle("over", over);
-    $("stop-k").textContent = over ? "Past stop" : "Before stop";
+    $("stop-k").textContent = over ? "Past stop" : w.hard_stop_on === false ? "Left today" : "Before stop";
     $("stop-v").textContent = over ? h2(s.past_stop_min / 60) : w.left_before_stop_h == null ? "–" : h2(w.left_before_stop_h);
-    $("stop-s").textContent = !over && w.left_before_stop_h == null ? "work calendar unknown" : `stop ${w.hard_stop}`;
+    $("stop-s").textContent = !over && w.left_before_stop_h == null ? "work calendar unknown" : w.hard_stop_on === false ? `planned until ${w.hard_stop}` : `stop ${w.hard_stop}`;
     const top = $("top3"); top.replaceChildren();
     if (!w.top3.length) top.appendChild(el("p", "hint", "No work tasks due today."));
     for (const t of w.top3) top.appendChild(taskRow(t));

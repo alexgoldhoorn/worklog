@@ -62,7 +62,7 @@ from worklog.config import Settings
 @pytest.mark.parametrize("key,value", [
     ("week_hours_max", "abc"), ("week_hours_min", "-1"), ("week_hours_max", "nan"), ("week_hours_max", "999"),
     ("run_alt_slots", "13:00,25:99"), ("run_slot", 730), ("hard_stop", None), ("gcal_calendar", ["x"]),
-    ("todoist_project", "x" * 101), ("milestone_label", True),
+    ("todoist_project", "x" * 101), ("milestone_label", True), ("hard_stop_on", "maybe"),
 ])
 def test_bad_setting_values_are_rejected_and_not_stored(client, key, value):
     before = client.get("/api/balance/settings").json()
@@ -106,3 +106,10 @@ def test_non_canonical_dates_are_rejected(client, raw):
     body = {"date": raw, "start": "09:00", "end": "10:00", "kind": "other", "title": "x"}
     assert client.post("/api/balance/blocks", json=body).status_code == 400
     assert client.get("/api/balance/week", params={"start": raw}).status_code == 400
+
+
+@pytest.mark.parametrize("value,stored", [(False, "0"), ("off", "0"), ("0", "0"), (True, "1"), ("on", "1"), ("1", "1")])
+def test_hard_stop_flag_is_stored_as_0_or_1(client, value, stored):
+    assert client.get("/api/balance/settings").json()["hard_stop_on"] == "1"   # seeded on
+    r = client.put("/api/balance/settings", json={"hard_stop_on": value})
+    assert r.status_code == 200 and r.json()["hard_stop_on"] == stored

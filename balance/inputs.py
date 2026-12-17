@@ -12,7 +12,7 @@ import sqlite3
 from datetime import date, datetime, timedelta
 
 from . import db as bdb
-from .config import STATE_ROOT
+from .config import STATE_ROOT, hard_stop_on
 from .gate import Inputs
 
 
@@ -271,6 +271,8 @@ def gather(today: date, state_dir: str, rules: dict, settings: dict) -> Inputs:
     gaps: list[str] = []
     hard_stop = settings.get("hard_stop", "18:00")
     hours, evenings = read_worklog(today, hard_stop, int(rules["evening_grace_min"]), gaps=gaps)
+    if not hard_stop_on(settings):
+        evenings = set()   # no hard stop, so work in the evening is not a load signal
     wellness = read_wellness(today, days=rules["baseline_days"] + rules["baseline_gap_days"] + 7, gaps=gaps)
     plan = read_plan(gaps=gaps)
     personal = read_json(os.path.join(state_dir, "personal.json"), {})

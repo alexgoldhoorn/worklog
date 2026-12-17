@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from . import db as bdb
+from .config import hard_stop_on
 from .inputs import RUN_TYPES
 
 RUN_MINUTES = {"easy": 60, "long": 120, "intervals": 75, "tempo": 75, "race": 120, "strength": 45}
@@ -44,6 +45,7 @@ def plan_blocks(days: list[date], plan: list[dict], busy: list[dict], settings: 
     slots = [settings.get("run_slot", "07:30")] + [
         s.strip() for s in settings.get("run_alt_slots", "13:00,18:00").split(",") if s.strip()]
     hard_stop = settings.get("hard_stop", "18:00")
+    stop_on = hard_stop_on(settings)
     by_day = {}
     for r in plan:
         if r["type"] in RUN_TYPES or r["type"] == "strength":
@@ -66,7 +68,7 @@ def plan_blocks(days: list[date], plan: list[dict], busy: list[dict], settings: 
             st = placed if placed is not None else _hm(slots[0])
             out.append({"date": ds, "start": _fmt(st), "end": _fmt(st + minutes), "kind": "run",
                         "title": title, "note": note})
-        if d.weekday() < 5 and (ds, "stop") not in have:
+        if stop_on and d.weekday() < 5 and (ds, "stop") not in have:
             st = _hm(hard_stop)
             out.append({"date": ds, "start": hard_stop, "end": _fmt(st + 30), "kind": "stop",
                         "title": "Hard stop", "note": "laptop closed; the evening is yours"})

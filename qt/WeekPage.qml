@@ -132,6 +132,7 @@ ScrollView {
             if (it)
                 it.field.text = st[it.key] === null || st[it.key] === undefined ? "" : String(st[it.key])
         }
+        hardStopSwitch.checked = String(st.hard_stop_on) !== "0"
         balanceDirty = false
     }
     // the typed values, as the web sends them (every field as text)
@@ -142,6 +143,8 @@ ScrollView {
             if (it)
                 body[it.key] = it.field.text.trim()
         }
+        if (balanceRepeater.count > 0)
+            body.hard_stop_on = hardStopSwitch.checked ? "1" : "0"
         return body
     }
     function saveBalance() {
@@ -898,6 +901,24 @@ ScrollView {
                 text: qsTr("Hard stop, run slot, normal week hours, calendar, Todoist project · stored in balance.db")
                 font.capitalization: Font.MixedCase
                 font.letterSpacing: 0
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+            AppSwitch {
+                id: hardStopSwitch
+                visible: page.balanceOpen
+                text: qsTr("Hard stop on")
+                checked: true
+                onToggled: { page.balanceDirty = true; page.balanceMessage = "" }
+                Accessible.name: text
+                Accessible.description: hardStopHelp.text
+            }
+            Label {
+                id: hardStopHelp
+                visible: page.balanceOpen
+                text: qsTr("Off: no evening nudge, no amber past the stop, no proposed Hard stop blocks, and evening work does not count against the load check. The time below still ends the planned workday.")
+                color: Api.muted
+                font.pixelSize: Api.fs(11)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
